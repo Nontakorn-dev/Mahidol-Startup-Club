@@ -60,8 +60,8 @@ const FORMAT_LABEL = { online: 'ออนไลน์', hybrid: 'ออนไล
 
 /**
  * Vertical poster card used on the opportunities grid and search results.
- * `v2` (admins first, feature `redesign`): on desktop the whole poster shows over a blurred copy of
- * itself, with a short description and key facts underneath. Phones keep the same compact row.
+ * `v2` (admins first, feature `redesign`): on desktop a horizontal card like the home page — the whole
+ * poster at its own proportions, with tags, a short description, deadline and organizer beside it. Phones keep the same compact row.
  */
 export function EventCard({ e, reason, v2 = false }: { e: EventRow; reason?: string; v2?: boolean }) {
   const closed = isClosed(e)
@@ -73,10 +73,7 @@ export function EventCard({ e, reason, v2 = false }: { e: EventRow; reason?: str
     <Link href={`/opportunities/${e.slug}`} className={`event-card ${closed ? 'closed' : ''} ${v2 ? 'v2' : ''}`}>
       <div className="media">
         {e.poster_url ? (
-          <>
-            {v2 && <Image src={e.poster_url} alt="" aria-hidden="true" width={64} height={80} className="bg" />}
-            <Image src={e.poster_url} alt={`โปสเตอร์ ${e.title}`} width={640} height={560} className="fg" />
-          </>
+          <Image src={e.poster_url} alt={`โปสเตอร์ ${e.title}`} width={640} height={560} className="fg" />
         ) : (
           <div className="placeholder">ยังไม่มีโปสเตอร์</div>
         )}
