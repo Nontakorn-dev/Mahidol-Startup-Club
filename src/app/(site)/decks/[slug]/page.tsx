@@ -46,7 +46,8 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
   }
   const lessons = (deck.lessons || '')
     .split('\n')
-    .map((l) => l.replace(/^[-•*\d.)\s]+/, '').trim())
+    // strip "- ", "• ", "1. " markers — but keep a line that starts with a number ("85% …")
+    .map((l) => l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, '').trim())
     .filter(Boolean)
 
   const cta = !viewer ? (
@@ -80,36 +81,51 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
         </div>
       </section>
 
-      <div className="container deck-page">
+      <div className={`container deck-page ${embedded ? 'embedded' : ''}`}>
         <div className="deck-pages">
-          {embedded && viewer ? (
+          {embedded ? (
+            // Same frame for everyone; members get the deck, visitors the cover with a sign-in bar.
             <div id="deck-viewer" className="deck-embed">
               <div className="deck-embed-frame">
-                <iframe src={deck.embed_url!} title={deck.title} allow="fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+                {viewer ? (
+                  <iframe src={deck.embed_url!} title={deck.title} allow="fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+                ) : (
+                  <div className="deck-embed-locked">
+                    {deck.preview_paths[0] && <Image src={previewUrl(deck.preview_paths[0])} alt={`หน้าปก ${deck.title}`} width={1280} height={720} sizes="(max-width: 900px) 100vw, 780px" priority className="cover" />}
+                    <div className="bar">
+                      <span className="msg">
+                        <IconLock size={18} /> เข้าสู่ระบบเพื่อดูอีก {locked} หน้า
+                      </span>
+                      <Link href={loginHref} className="btn btn-primary btn-pill btn-sm">
+                        เข้าสู่ระบบ
+                      </Link>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           ) : (
-            deck.preview_paths.map((p, i) => (
-            <figure key={p} className="deck-page-img">
-              <Image src={previewUrl(p)} alt={`${deck.title} หน้า ${i + 1}`} width={1280} height={720} sizes="(max-width: 900px) 100vw, 760px" priority={i === 0} />
-              <figcaption>{embedded ? 'หน้าปก' : `หน้า ${i + 1}`}</figcaption>
-            </figure>
-            ))
-          )}
-          {locked > 0 && !(embedded && viewer) && (
-            <div className="deck-locked">
-              {(deck.teaser_path || deck.preview_paths[0]) && (
-                <Image src={previewUrl(deck.teaser_path || deck.preview_paths[0])} alt="" width={640} height={360} className={`deck-teaser ${deck.teaser_path ? '' : 'from-cover'}`} aria-hidden="true" />
+            <>
+              {deck.preview_paths.map((p, i) => (
+                <figure key={p} className="deck-page-img">
+                  <Image src={previewUrl(p)} alt={`${deck.title} หน้า ${i + 1}`} width={1280} height={720} sizes="(max-width: 900px) 100vw, 760px" priority={i === 0} />
+                  <figcaption>หน้า {i + 1}</figcaption>
+                </figure>
+              ))}
+              {locked > 0 && (
+                <div className="deck-locked">
+                  {deck.teaser_path && <Image src={previewUrl(deck.teaser_path)} alt="" width={640} height={360} className="deck-teaser" aria-hidden="true" />}
+                  <div className="deck-locked-body">
+                    <span className="deck-lock-ic">
+                      <IconLock size={26} />
+                    </span>
+                    <strong>อีก {locked} หน้า{viewer ? '' : ' สำหรับสมาชิก'}</strong>
+                    <span>{viewer ? 'ดาวน์โหลดเพื่อดูฉบับเต็ม' : 'สมัครสมาชิกฟรี แล้วดาวน์โหลดฉบับเต็มได้ทันที'}</span>
+                    <div style={{ width: 'min(320px, 100%)' }}>{cta}</div>
+                  </div>
+                </div>
               )}
-              <div className="deck-locked-body">
-                <span className="deck-lock-ic">
-                  <IconLock size={26} />
-                </span>
-                <strong>อีก {locked} หน้า{viewer ? '' : ' สำหรับสมาชิก'}</strong>
-                <span>{viewer ? 'ดาวน์โหลดเพื่อดูฉบับเต็ม' : embedded ? 'สมัครสมาชิกฟรี แล้วเปิดดูฉบับเต็มได้ทันที' : 'สมัครสมาชิกฟรี แล้วดาวน์โหลดฉบับเต็มได้ทันที'}</span>
-                <div style={{ width: 'min(320px, 100%)' }}>{cta}</div>
-              </div>
-            </div>
+            </>
           )}
         </div>
 
