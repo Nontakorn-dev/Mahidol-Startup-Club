@@ -1389,7 +1389,6 @@ html:has(.login-wrap), html:has(.login-wrap) body { background: var(--bg); }
   .event-card.v2 .v2-more { display: flex; justify-content: flex-end; }
   .event-card.v2 .reason { align-self: flex-start; }
 
-  .closing-strip.v2 { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); overflow: visible; padding-bottom: 0; }
 }
 .closing-strip.v2 .closing-item { align-items: stretch; gap: 14px; padding: 12px; border-radius: 18px; }
 .closing-strip.v2 .closing-item img, .closing-strip.v2 .closing-item .ph {
@@ -1400,9 +1399,23 @@ html:has(.login-wrap), html:has(.login-wrap) body { background: var(--bg); }
 .closing-strip.v2 .when { display: flex; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; align-items: center; gap: 6px 8px; font-size: 12.5px; color: var(--muted); }
 .closing-strip.v2 .when > :first-child { flex: none; }
 .closing-strip.v2 .when > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Phones: the strip scrolls sideways — wider items so the title and date have room */
+/* Closing strip: one row that scrolls sideways (phones, iPad portrait); a grid on wide screens */
+.closing-strip.v2 { scroll-snap-type: x mandatory; scrollbar-width: none; }
+.closing-strip.v2::-webkit-scrollbar { display: none; }
+.closing-strip.v2 .closing-item { scroll-snap-align: start; }
+@media (min-width: 1061px) {
+  .closing-strip.v2 { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); overflow: visible; padding-bottom: 0; }
+}
+@media (min-width: 641px) and (max-width: 1060px) {
+  .closing-strip.v2 { grid-auto-columns: minmax(330px, 46%); }
+}
+/* Phones: just the title (up to 2 lines) and the countdown */
 @media (max-width: 640px) {
-  .closing-strip.v2 { grid-auto-columns: minmax(280px, 84%); }
+  .closing-strip.v2 { grid-auto-columns: minmax(250px, 80%); }
+  .closing-strip.v2 .closing-item { align-items: center; }
+  .closing-strip.v2 .closing-item img, .closing-strip.v2 .closing-item .ph { width: 64px; height: 80px; }
+  .closing-strip.v2 .txt b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .closing-strip.v2 .when > :last-child, .closing-strip.v2 .org { display: none; }
 }
 .closing-strip.v2 .org { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (min-width: 641px) and (max-width: 1060px) {
