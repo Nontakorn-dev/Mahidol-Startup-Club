@@ -4,10 +4,12 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Crumbs from '@/components/Crumbs'
 import DeckAutoDownload from '@/components/DeckAutoDownload'
-import { IconDownload, IconExternal, IconLock } from '@/components/icons'
+import { IconDownload, IconExternal, IconEye, IconLock } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
 import { canSee } from '@/lib/features'
-import { fileSizeLabel, getDeckBySlug, previewUrl } from '@/lib/data/decks'
+import { fileSizeLabel, getDeckBySlug, isEmbedded, previewUrl } from '@/lib/data/decks'
+import { adminClient } from '@/lib/supabase/admin'
+import { after } from 'next/server'
 import { formatNumber } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
@@ -31,28 +33,39 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
   const slug = decodeURIComponent((await params).slug)
   const deck = await getDeckBySlug(slug, viewer?.profile.role === 'admin')
   if (!deck) notFound()
+  const embedded = isEmbedded(deck)
   const wantsDownload = (await searchParams).download === '1'
   const downloadHref = `/decks/${encodeURIComponent(deck.slug)}/download`
-  const loginHref = `/login?next=${encodeURIComponent(`/decks/${encodeURIComponent(deck.slug)}?download=1`)}`
+  const deckPath = `/decks/${encodeURIComponent(deck.slug)}`
+  const loginHref = `/login?next=${encodeURIComponent(embedded ? deckPath : `${deckPath}?download=1`)}`
   const locked = Math.max(0, deck.page_count - deck.preview_paths.length)
+  // Embedded decks: count the members who opened the full deck (same counter as downloads).
+  if (embedded && viewer && !viewer.profile.is_suspended) {
+    const [deckId, userId] = [deck.id, viewer.userId]
+    after(() => adminClient().rpc('record_deck_download', { p_deck: deckId, p_user: userId }))
+  }
   const lessons = (deck.lessons || '')
     .split('\n')
     .map((l) => l.replace(/^[-•*\d.)\s]+/, '').trim())
     .filter(Boolean)
 
-  const cta = viewer ? (
+  const cta = !viewer ? (
+    <Link href={loginHref} className="btn btn-primary btn-pill btn-block">
+      <IconLock size={18} /> {embedded ? 'สมัครฟรีเพื่อดูฉบับเต็ม' : 'สมัครฟรีเพื่อดาวน์โหลด'}
+    </Link>
+  ) : embedded ? (
+    <a href="#deck-viewer" className="btn btn-primary btn-pill btn-block">
+      <IconEye size={18} /> ดูฉบับเต็ม ({deck.page_count} หน้า)
+    </a>
+  ) : (
     <a href={downloadHref} className="btn btn-primary btn-pill btn-block">
       <IconDownload size={18} /> ดาวน์โหลด PDF ({deck.page_count} หน้า)
     </a>
-  ) : (
-    <Link href={loginHref} className="btn btn-primary btn-pill btn-block">
-      <IconLock size={18} /> สมัครฟรีเพื่อดาวน์โหลด
-    </Link>
   )
 
   return (
     <div className="bg-soft">
-      {viewer && wantsDownload && <DeckAutoDownload href={downloadHref} />}
+      {viewer && wantsDownload && !embedded && <DeckAutoDownload href={downloadHref} />}
       <section className="page-head">
         <div className="inner" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 14 }}>
           <Crumbs smart back="/decks" trail={[{ label: 'คลัง Pitch Deck', href: '/decks' }, { label: deck.company }]} />
@@ -69,13 +82,22 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
 
       <div className="container deck-page">
         <div className="deck-pages">
-          {deck.preview_paths.map((p, i) => (
+          {embedded && viewer ? (
+            <div id="deck-viewer" className="deck-embed">
+              <iframe src={deck.embed_url!} title={deck.title} allow="fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+              <a href={deck.embed_url!} target="_blank" rel="noopener" className="deck-embed-open">
+                เปิดเต็มจอ <IconExternal size={14} />
+              </a>
+            </div>
+          ) : (
+            deck.preview_paths.map((p, i) => (
             <figure key={p} className="deck-page-img">
               <Image src={previewUrl(p)} alt={`${deck.title} หน้า ${i + 1}`} width={1280} height={720} sizes="(max-width: 900px) 100vw, 760px" priority={i === 0} />
-              <figcaption>หน้า {i + 1}</figcaption>
+              <figcaption>{embedded ? 'หน้าปก' : `หน้า ${i + 1}`}</figcaption>
             </figure>
-          ))}
-          {locked > 0 && (
+            ))
+          )}
+          {locked > 0 && !(embedded && viewer) && (
             <div className="deck-locked">
               {deck.teaser_path && <Image src={previewUrl(deck.teaser_path)} alt="" width={640} height={360} className="deck-teaser" aria-hidden="true" />}
               <div className="deck-locked-body">
@@ -83,7 +105,7 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
                   <IconLock size={26} />
                 </span>
                 <strong>อีก {locked} หน้า{viewer ? '' : ' สำหรับสมาชิก'}</strong>
-                <span>{viewer ? 'ดาวน์โหลดเพื่อดูฉบับเต็ม' : 'สมัครสมาชิกฟรี แล้วดาวน์โหลดฉบับเต็มได้ทันที'}</span>
+                <span>{viewer ? 'ดาวน์โหลดเพื่อดูฉบับเต็ม' : embedded ? 'สมัครสมาชิกฟรี แล้วเปิดดูฉบับเต็มได้ทันที' : 'สมัครสมาชิกฟรี แล้วดาวน์โหลดฉบับเต็มได้ทันที'}</span>
                 <div style={{ width: 'min(320px, 100%)' }}>{cta}</div>
               </div>
             </div>
@@ -100,12 +122,12 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
                 <dd>{deck.page_count} หน้า</dd>
               </div>
               <div>
-                <dt>ขนาดไฟล์</dt>
-                <dd>PDF · {fileSizeLabel(deck.file_size)}</dd>
+                <dt>{embedded ? 'รูปแบบ' : 'ขนาดไฟล์'}</dt>
+                <dd>{embedded ? 'ดูออนไลน์' : `PDF · ${fileSizeLabel(deck.file_size)}`}</dd>
               </div>
               {deck.download_count > 0 && (
                 <div>
-                  <dt>ดาวน์โหลดแล้ว</dt>
+                  <dt>{embedded ? 'สมาชิกเปิดดูแล้ว' : 'ดาวน์โหลดแล้ว'}</dt>
                   <dd>{formatNumber(deck.download_count)} คน</dd>
                 </div>
               )}

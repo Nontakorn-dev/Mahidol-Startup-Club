@@ -176,6 +176,33 @@ export default function DeckEditor({ deck, previews, saved }: { deck?: PitchDeck
             )}
           </div>
 
+          <details className="deck-embed-opt" open={Boolean(deck?.embed_url)}>
+            <summary>หรือ: เด็คที่เจ้าของเผยแพร่บน Pitch (แสดงผ่านลิงก์ฝัง ไม่ต้องมี PDF)</summary>
+            <div className="grid-2" style={{ gap: 14, marginTop: 12 }}>
+              <div className="field">
+                <label htmlFor="dk-embed" style={{ fontSize: 14 }}>
+                  ลิงก์ฝัง (Pitch → Share → Embed)
+                </label>
+                <input id="dk-embed" name="embed_url" className="input" defaultValue={deck?.embed_url ?? ''} placeholder="https://pitch.com/embed/…" pattern="https://pitch\.com/embed/[a-f0-9\-]{36}" />
+              </div>
+              <div className="field">
+                <label htmlFor="dk-pages" style={{ fontSize: 14 }}>
+                  จำนวนหน้า
+                </label>
+                <input id="dk-pages" name="page_count" type="number" min={1} max={500} className="input" defaultValue={deck?.embed_url ? deck.page_count : ''} />
+              </div>
+              <div className="field" style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="dk-cover" style={{ fontSize: 14 }}>
+                  รูปปก (ภาพหน้าแรกของเด็ค, ไม่เกิน 3 MB) {deck?.embed_url && <span className="opt">เว้นว่างเพื่อใช้รูปเดิม</span>}
+                </label>
+                <input id="dk-cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp" className="input" />
+              </div>
+            </div>
+            <p className="help muted" style={{ margin: '8px 0 0', fontSize: 13 }}>
+              ใช้เมื่อเจ้าของเปิดให้ดูออนไลน์อย่างเดียว — สมาชิกเปิดดูฉบับเต็มบนเว็บเรา ไฟล์ยังอยู่กับเจ้าของ
+            </p>
+          </details>
+
           <div className="grid-2" style={{ gap: 14 }}>
             <div className="field">
               <label htmlFor="dk-title" style={{ fontSize: 14 }}>

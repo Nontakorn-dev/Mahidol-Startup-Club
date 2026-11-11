@@ -148,7 +148,10 @@ export type PitchDeck = {
   year: number | null
   source_name: string | null
   source_url: string | null
-  file_path: string
+  /** PDF in the private `decks` bucket — or null when the deck is shown through `embed_url`. */
+  file_path: string | null
+  /** Owner's official embed (Pitch) for decks we don't host. */
+  embed_url: string | null
   file_size: number
   page_count: number
   preview_paths: string[]

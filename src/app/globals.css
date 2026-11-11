@@ -1419,3 +1419,13 @@ html:has(.login-wrap), html:has(.login-wrap) body { background: var(--bg); }
 @media (min-width: 641px) and (max-width: 1060px) {
   .grid-events.v2 { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Deck shown through the owner's embed (Pitch) */
+.deck-embed { position: relative; display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 96px; }
+.deck-embed iframe {
+  display: block; width: 100%; aspect-ratio: 16 / 9.6; border: 0; border-radius: 16px;
+  background: var(--navy-2); box-shadow: var(--shadow-card);
+}
+.deck-embed-open { align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; }
+.deck-embed-opt { padding: 12px 16px; border-radius: 14px; background: var(--bg); }
+.deck-embed-opt summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--navy); }

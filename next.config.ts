@@ -19,7 +19,8 @@ const csp = [
   "font-src 'self' data:",
   `connect-src 'self' https://${supabaseHost} wss://${supabaseHost} ${gsi}${isDev ? ' ws:' : ''}`,
   "media-src 'self'",
-  `frame-src ${gsi}`,
+  // Pitch Deck library: decks shown through the owner's official Pitch embed
+  `frame-src ${gsi} https://pitch.com`,
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

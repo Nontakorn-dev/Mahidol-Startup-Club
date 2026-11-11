@@ -40,3 +40,8 @@ export function fileSizeLabel(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
   return `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
+
+/** Shown through the owner's embed (members view it online) rather than a PDF we host. */
+export function isEmbedded(d: Pick<PitchDeck, 'file_path' | 'embed_url'>): boolean {
+  return !d.file_path && Boolean(d.embed_url)
+}

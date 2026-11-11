@@ -5,7 +5,7 @@ import type { Metadata } from 'next'
 import { IconDownload, IconFile, IconLock } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
 import { canSee } from '@/lib/features'
-import { FREE_PAGES, listPublishedDecks, previewUrl } from '@/lib/data/decks'
+import { isEmbedded, listPublishedDecks, previewUrl } from '@/lib/data/decks'
 
 export async function generateMetadata(): Promise<Metadata> {
   // Before launch, people who can't see the library get a plain 404 — no title that names it.
@@ -34,8 +34,8 @@ export default async function DecksPage({ searchParams }: PageProps<'/decks'>) {
           </span>
           <h1>คลัง Pitch Deck</h1>
           <p className="lead" style={{ maxWidth: 720 }}>
-            ดูว่าสตาร์ตอัพที่ระดมทุนสำเร็จเล่าเรื่องอย่างไร — เปิดดู {FREE_PAGES} หน้าแรกได้ฟรี
-            {viewer ? ' และดาวน์โหลดฉบับเต็มได้ทุกเด็ค' : ' สมัครสมาชิก (ฟรี) เพื่อดาวน์โหลดฉบับเต็ม'}
+            เด็คจริงจากสตาร์ตอัพที่ระดมทุนสำเร็จ พร้อมสรุปภาษาไทยว่าแต่ละเด็คเล่าเรื่องเก่งตรงไหน
+            {viewer ? ' — เปิดดูฉบับเต็มได้ทุกเด็ค' : ' — สมัครสมาชิก (ฟรี) เพื่อเปิดดูฉบับเต็ม'}
           </p>
           {!viewer && (
             <div className="row wrap" style={{ gap: 10 }}>
@@ -95,7 +95,7 @@ export default async function DecksPage({ searchParams }: PageProps<'/decks'>) {
                     <span>{d.page_count} หน้า{d.year ? ` · ${d.year}` : ''}</span>
                     <span className="row" style={{ gap: 4 }}>
                       {viewer ? <IconDownload size={14} /> : <IconLock size={14} />}
-                      {viewer ? 'ดาวน์โหลดได้' : 'สมัครเพื่อดาวน์โหลด'}
+                      {isEmbedded(d) ? (viewer ? 'ดูฉบับเต็มได้' : 'สมัครเพื่อดูฉบับเต็ม') : viewer ? 'ดาวน์โหลดได้' : 'สมัครเพื่อดาวน์โหลด'}
                     </span>
                   </span>
                 </span>

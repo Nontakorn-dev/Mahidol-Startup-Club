@@ -114,9 +114,20 @@ export async function saveDeck(_prev: State, form: FormData): Promise<State> {
     const rawUpload = String(form.get('upload') || '')
     const upload = rawUpload ? UploadSchema.parse(JSON.parse(rawUpload)) : null
 
+    // …or a deck the owner published on Pitch: we show their official embed, never a copy of the file.
+    const embedUrl = String(form.get('embed_url') || '').trim() || null
+    if (embedUrl && !/^https:\/\/pitch\.com\/embed\/[a-f0-9-]{36}$/.test(embedUrl)) throw new Error('ลิงก์ฝังต้องเป็นแบบ https://pitch.com/embed/… (Share → Embed ใน Pitch)')
+    const cover = form.get('cover')
+    const coverFile = cover instanceof File && cover.size > 0 ? cover : null
+    if (coverFile && (coverFile.size > 3 * 1024 * 1024 || !/^image\/(jpeg|png|webp)$/.test(coverFile.type))) throw new Error('รูปปกต้องเป็น JPG, PNG หรือ WebP ไม่เกิน 3 MB')
+    const pages = Number(form.get('page_count') || 0)
+
     const existing = id ? ((await db.from('pitch_decks').select('*').eq('id', id).maybeSingle()).data as PitchDeck | null) : null
     if (id && !existing) throw new Error('ไม่พบเด็คนี้')
-    if (!existing && !upload) throw new Error('กรุณาเลือกไฟล์ PDF')
+    if (!existing && !upload && !embedUrl) throw new Error('กรุณาเลือกไฟล์ PDF หรือใส่ลิงก์ฝังจาก Pitch')
+    if (!upload && embedUrl && !coverFile && (!existing || existing.file_path)) throw new Error('เด็คแบบลิงก์ฝังต้องมีรูปปก (หน้าแรกของเด็ค)')
+    // Files of the old version that this save replaces (deleted after the row is updated)
+    let replaced: Pick<PitchDeck, 'file_path' | 'preview_paths' | 'teaser_path'> | null = null
 
     const row: Record<string, unknown> = { ...v, status: publish ? 'published' : form.get('intent') === 'draft' ? 'draft' : (existing?.status ?? 'draft') }
     if (publish && existing?.status !== 'published') row.published_at = new Date().toISOString()
@@ -133,7 +144,19 @@ export async function saveDeck(_prev: State, form: FormData): Promise<State> {
         page_count: upload.page_count,
         preview_paths: previewNames.map((n) => `${upload.key}/${n}`),
         teaser_path: upload.teaser ? `${upload.key}/teaser.jpg` : null,
+        embed_url: null,
       })
+      if (existing) replaced = existing
+    } else if (embedUrl) {
+      Object.assign(row, { embed_url: embedUrl, file_path: null, file_size: 0, teaser_path: null })
+      if (Number.isInteger(pages) && pages > 0 && pages <= 500) row.page_count = pages
+      if (coverFile) {
+        const path = `${randomUUID()}/cover.${coverFile.type.split('/')[1]}`
+        const { error } = await db.storage.from(PREVIEW_BUCKET).upload(path, coverFile, { contentType: coverFile.type })
+        if (error) throw new Error('อัปโหลดรูปปกไม่สำเร็จ')
+        row.preview_paths = [path]
+        if (existing) replaced = existing // old PDF (if any) + old previews / cover
+      }
     }
 
     let saved: PitchDeck
@@ -141,7 +164,7 @@ export async function saveDeck(_prev: State, form: FormData): Promise<State> {
       const { data, error } = await db.from('pitch_decks').update(row).eq('id', existing.id).select('*').single()
       if (error) throw new Error(error.message)
       saved = data as PitchDeck
-      if (upload) await removeFiles(existing)
+      if (replaced) await removeFiles(replaced)
     } else {
       row.slug = await uniqueSlug(slugify(`${v.company} ${v.year ?? ''}`.trim() || v.title))
       row.created_by = admin.userId
@@ -161,7 +184,7 @@ export async function saveDeck(_prev: State, form: FormData): Promise<State> {
 async function removeFiles(d: Pick<PitchDeck, 'file_path' | 'preview_paths' | 'teaser_path'>) {
   const db = adminClient()
   await Promise.all([
-    db.storage.from(DECK_BUCKET).remove([d.file_path]),
+    d.file_path ? db.storage.from(DECK_BUCKET).remove([d.file_path]) : Promise.resolve(),
     db.storage.from(PREVIEW_BUCKET).remove([...d.preview_paths, ...(d.teaser_path ? [d.teaser_path] : [])]),
   ])
 }
