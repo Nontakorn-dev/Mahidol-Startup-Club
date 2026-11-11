@@ -84,7 +84,9 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
         <div className="deck-pages">
           {embedded && viewer ? (
             <div id="deck-viewer" className="deck-embed">
-              <iframe src={deck.embed_url!} title={deck.title} allow="fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+              <div className="deck-embed-frame">
+                <iframe src={deck.embed_url!} title={deck.title} allow="fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
+              </div>
               <a href={deck.embed_url!} target="_blank" rel="noopener" className="deck-embed-open">
                 เปิดเต็มจอ <IconExternal size={14} />
               </a>
