@@ -6,14 +6,16 @@ import Crumbs from '@/components/Crumbs'
 import DeckAutoDownload from '@/components/DeckAutoDownload'
 import { IconDownload, IconExternal, IconLock } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
-import { canSee, isLaunched } from '@/lib/features'
+import { canSee } from '@/lib/features'
 import { fileSizeLabel, getDeckBySlug, previewUrl } from '@/lib/data/decks'
 import { formatNumber } from '@/lib/format'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: PageProps<'/decks/[slug]'>): Promise<Metadata> {
-  const deck = isLaunched('decks') ? await getDeckBySlug(decodeURIComponent((await params).slug)) : null
+  const viewer = await getViewer()
+  if (!canSee('decks', viewer)) return { title: 'ไม่พบหน้านี้', robots: { index: false } }
+  const deck = await getDeckBySlug(decodeURIComponent((await params).slug), viewer?.profile.role === 'admin')
   if (!deck) return { title: 'คลัง Pitch Deck' }
   const cover = deck.preview_paths[0]
   return {

@@ -7,9 +7,13 @@ import { getViewer } from '@/lib/auth'
 import { canSee } from '@/lib/features'
 import { FREE_PAGES, listPublishedDecks, previewUrl } from '@/lib/data/decks'
 
-export const metadata: Metadata = {
-  title: 'คลัง Pitch Deck',
-  description: 'รวม Pitch Deck จากสตาร์ตอัพที่ระดมทุนสำเร็จ ดูตัวอย่างได้ฟรี สมัครสมาชิกเพื่อดาวน์โหลดฉบับเต็ม',
+export async function generateMetadata(): Promise<Metadata> {
+  // Before launch, people who can't see the library get a plain 404 — no title that names it.
+  if (!canSee('decks', await getViewer())) return { title: 'ไม่พบหน้านี้', robots: { index: false } }
+  return {
+    title: 'คลัง Pitch Deck',
+    description: 'รวม Pitch Deck จากสตาร์ตอัพที่ระดมทุนสำเร็จ ดูตัวอย่างได้ฟรี สมัครสมาชิกเพื่อดาวน์โหลดฉบับเต็ม',
+  }
 }
 
 export default async function DecksPage({ searchParams }: PageProps<'/decks'>) {
