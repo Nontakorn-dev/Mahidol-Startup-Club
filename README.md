@@ -62,6 +62,8 @@ printf 'decks,cards' | npx vercel env add LAUNCHED_FEATURES production && npx ve
 
 แอดมินเลือก PDF ใน `/admin/decks/new` → เบราว์เซอร์ใช้ pdf.js ทำภาพ 3 หน้าแรก (1280px) + หน้าถัดไปแบบเบลอ → อัปโหลดตรงไป Supabase Storage ด้วย signed upload URL (PDF ≤ 50 MB ใหญ่เกิน server action) — PDF อยู่ใน bucket `decks` (private) ภาพตัวอย่างใน `deck-previews` (public) · ตาราง `pitch_decks`, `deck_downloads` (migration `0028_pitch_decks`) · เผยแพร่เฉพาะเด็คที่เจ้าของเปิดเผยต่อสาธารณะ/อนุญาตแล้ว และใส่ที่มาทุกครั้ง
 
+เด็คที่คัดไว้ (ผู้ก่อตั้ง/บริษัทเผยแพร่เอง พร้อมลิงก์ที่มา) อยู่ใน `scripts/data/decks.json` — ไฟล์ PDF ไม่เก็บใน git: วางไว้ในโฟลเดอร์แล้วรัน `node --env-file=.env.local scripts/upload-decks.mjs scripts/data/decks.json --dir <โฟลเดอร์ PDF>` (ทำภาพตัวอย่าง + อัปโหลด + upsert ตาม slug, รันซ้ำได้ · `--dry-run --out <โฟลเดอร์>` ทำแค่ภาพตัวอย่างในเครื่อง)
+
 ## วันปิดรับและนับถอยหลัง
 
 - ทุกงานเก็บ **เวลาปิดรับจริง** (`events.deadline_at`, เวลาไทย เช่น 12:00 / 16:30 / 20:00 น.) — ถ้าไม่ใส่เวลา ถือว่าปิด 23:59 น. · trigger ใน DB ทำให้ `deadline` (วันที่) ตรงกับ `deadline_at` เสมอ
