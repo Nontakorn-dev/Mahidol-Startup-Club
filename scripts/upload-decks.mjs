@@ -19,7 +19,7 @@ import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { createClient } from '@supabase/supabase-js'
 
-const FREE_PAGES = 3 // keep in sync with DECK_FREE_PAGES in src/lib/constants.ts
+const FREE_PAGES = 4 // keep in sync with DECK_FREE_PAGES in src/lib/constants.ts
 const args = process.argv.slice(2)
 const flag = (name) => {
   const i = args.indexOf(name)

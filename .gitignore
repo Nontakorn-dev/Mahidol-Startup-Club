@@ -16,3 +16,6 @@ videos/
 # Hand-curated event publishing (local only)
 scripts/apply-opportunities.mjs
 scripts/data/
+
+# Pitch deck PDFs shared with the club by their owners — uploaded to the private `decks` bucket, never committed
+pitch-decks/

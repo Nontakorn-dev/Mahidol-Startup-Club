@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Crumbs from '@/components/Crumbs'
 import DeckAutoDownload from '@/components/DeckAutoDownload'
+import DeckViewer from '@/components/DeckViewer'
 import { IconDownload, IconEye, IconLock } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
 import { canSee } from '@/lib/features'
@@ -81,7 +82,7 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
         </div>
       </section>
 
-      <div className={`container deck-page ${embedded ? 'embedded' : ''}`}>
+      <div className="container deck-page split">
         <div className="deck-pages">
           {embedded ? (
             // Same frame for everyone; members get the deck, visitors the cover with a sign-in bar.
@@ -105,27 +106,15 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
               </div>
             </div>
           ) : (
-            <>
-              {deck.preview_paths.map((p, i) => (
-                <figure key={p} className="deck-page-img">
-                  <Image src={previewUrl(p)} alt={`${deck.title} หน้า ${i + 1}`} width={1280} height={720} sizes="(max-width: 900px) 100vw, 760px" priority={i === 0} />
-                  <figcaption>หน้า {i + 1}</figcaption>
-                </figure>
-              ))}
-              {locked > 0 && (
-                <div className="deck-locked">
-                  {deck.teaser_path && <Image src={previewUrl(deck.teaser_path)} alt="" width={640} height={360} className="deck-teaser" aria-hidden="true" />}
-                  <div className="deck-locked-body">
-                    <span className="deck-lock-ic">
-                      <IconLock size={26} />
-                    </span>
-                    <strong>อีก {locked} หน้า{viewer ? '' : ' สำหรับสมาชิก'}</strong>
-                    <span>{viewer ? 'ดาวน์โหลดเพื่อดูฉบับเต็ม' : 'สมัครสมาชิกฟรี แล้วดาวน์โหลดฉบับเต็มได้ทันที'}</span>
-                    <div style={{ width: 'min(320px, 100%)' }}>{cta}</div>
-                  </div>
-                </div>
-              )}
-            </>
+            <DeckViewer
+              title={deck.title}
+              slides={deck.preview_paths.map(previewUrl)}
+              teaser={deck.teaser_path ? previewUrl(deck.teaser_path) : null}
+              pages={deck.page_count}
+              loggedIn={Boolean(viewer)}
+              loginHref={loginHref}
+              downloadHref={downloadHref}
+            />
           )}
         </div>
 
