@@ -111,60 +111,72 @@ export default function ShareCardButton({
         <IconImage size={18} /> {label}
       </button>
       {open && (
-        <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div className="modal share-card-modal" role="dialog" aria-modal="true" aria-labelledby="share-card-title">
-            <div className="row" style={{ justifyContent: 'space-between' }}>
+        <div className="modal-backdrop share-card-backdrop" onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}>
+          <div className="share-card-modal" role="dialog" aria-modal="true" aria-labelledby="share-card-title">
+            <div className="scm-head">
               <h2 id="share-card-title">{TITLES[kind]}</h2>
               <button type="button" className="sq-btn" aria-label="ปิด" onClick={() => setOpen(false)}>
                 <IconClose />
               </button>
             </div>
 
-            <div role="tablist" aria-label="ขนาดรูป" className="segmented share-card-sizes">
-              {FORMATS.map((f) => (
-                <button key={f.key} type="button" role="tab" aria-selected={format === f.key} onClick={() => pick(f.key)}>
-                  <span style={{ fontWeight: 600 }}>{f.label}</span>
-                  <span className="muted" style={{ fontSize: 12 }}>
-                    {f.hint}
+            {/* The whole image always fits: it scales to the stage, never cropped or scrolled. */}
+            <div className="scm-stage">
+              <div className={`scm-frame ${format}`}>
+                {!loaded && !failed && (
+                  <span className="scm-loading">
+                    <span className="scm-spinner" aria-hidden="true" />
+                    กำลังสร้างการ์ด…
                   </span>
-                </button>
-              ))}
+                )}
+                {failed && <span className="scm-loading">สร้างการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง</span>}
+                {/* eslint-disable-next-line @next/next/no-img-element -- generated PNG */}
+                <img key={src} src={src} alt={TITLES[kind]} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} className={loaded ? 'on' : ''} />
+              </div>
             </div>
 
-            <div className={`share-card-preview ${format}`}>
-              {!loaded && !failed && <span className="share-card-loading">กำลังสร้างการ์ด…</span>}
-              {failed && <span className="share-card-loading">สร้างการ์ดไม่สำเร็จ ลองใหม่อีกครั้ง</span>}
-              {/* eslint-disable-next-line @next/next/no-img-element -- generated PNG */}
-              <img key={src} src={src} alt={TITLES[kind]} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} style={{ opacity: loaded ? 1 : 0 }} />
-            </div>
+            <div className="scm-side">
+              <div role="tablist" aria-label="ขนาดรูป" className="segmented share-card-sizes">
+                {FORMATS.map((f) => (
+                  <button key={f.key} type="button" role="tab" aria-selected={format === f.key} onClick={() => pick(f.key)}>
+                    <span style={{ fontWeight: 600 }}>{f.label}</span>
+                    <span className="muted" style={{ fontSize: 12, fontWeight: 400 }}>
+                      {f.hint}
+                    </span>
+                  </button>
+                ))}
+              </div>
 
-            <div className="share-card-actions">
-              {canShareFiles && (
-                <button type="button" className="btn btn-primary" onClick={shareImage} disabled={!file}>
-                  <IconShare size={18} /> {file ? 'แชร์รูปไป IG / LINE' : 'กำลังเตรียมรูป…'}
+              <div className="share-card-actions">
+                {canShareFiles && (
+                  <button type="button" className="btn btn-primary" onClick={shareImage} disabled={!file}>
+                    <IconShare size={18} /> {file ? 'แชร์รูปไป IG / LINE' : 'กำลังเตรียมรูป…'}
+                  </button>
+                )}
+                <a href={`${src}&download=1`} download className={canShareFiles ? 'btn btn-outline' : 'btn btn-primary'}>
+                  <IconDownload size={18} /> บันทึกรูป
+                </a>
+                <a href={lineShare} target="_blank" rel="noopener" className="btn btn-outline">
+                  <IconLine size={18} /> ส่งลิงก์ใน LINE
+                </a>
+                <button type="button" className="btn btn-outline" onClick={copyLink}>
+                  {copied ? <IconCheck size={18} /> : <IconCopy size={18} />} {copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}
                 </button>
-              )}
-              <a href={`${src}&download=1`} download className={canShareFiles ? 'btn btn-outline' : 'btn btn-primary'}>
-                <IconDownload size={18} /> บันทึกรูป
-              </a>
-              <a href={lineShare} target="_blank" rel="noopener" className="btn btn-outline">
-                <IconLine size={18} /> ส่งลิงก์ใน LINE
-              </a>
-              <button type="button" className="btn btn-outline" onClick={copyLink}>
-                {copied ? <IconCheck size={18} /> : <IconCopy size={18} />} {copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}
-              </button>
+              </div>
+              {note && <p className="scm-note error">{note}</p>}
+              <div className="scm-tips">
+                <p>
+                  {format === 'story'
+                    ? 'ลง IG Story: กดบันทึกรูป แล้วเปิด Instagram → Story → เลือกรูปนี้ → เพิ่มสติกเกอร์ “Link” แล้ววางลิงก์ที่คัดลอกไว้'
+                    : 'ลงโพสต์ IG / Facebook: บันทึกรูปแล้วโพสต์ได้เลย · QR บนการ์ดพาคนสแกนมาที่หน้านี้'}
+                </p>
+                {kind === 'profile' && (
+                  <p>
+                    อยากให้การ์ดเด่นขึ้น? เพิ่มรูป ทักษะ และ “ผลงาน &amp; ประสบการณ์” ที่ <a href="/me">โปรไฟล์ของฉัน</a> — การ์ดอัปเดตตามทันที
+                  </p>
+                )}
+              </div>
             </div>
-            {note && <p style={{ margin: 0, fontSize: 13, color: 'var(--danger)', overflowWrap: 'anywhere' }}>{note}</p>}
-            {kind === 'profile' && (
-              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6 }}>
-                อยากให้การ์ดเด่นขึ้น? เพิ่มรูป, ทักษะ และ “ผลงาน &amp; ประสบการณ์” ได้ที่ <a href="/me">โปรไฟล์ของฉัน</a> — การ์ดอัปเดตตามทันที
-              </p>
-            )}
-            <p className="muted" style={{ margin: 0, fontSize: 13, lineHeight: 1.6 }}>
-              {format === 'story'
-                ? 'ลง IG Story: บันทึกรูป → เปิด Instagram → สตอรี่ → เลือกรูปนี้ แล้วเพิ่มสติกเกอร์ “ลิงก์” ใส่ลิงก์ที่คัดลอกไว้ — คนดูกดเข้ามาได้ทันที'
-                : 'ลงโพสต์ IG / Facebook: บันทึกรูปแล้วโพสต์ได้เลย · QR บนการ์ดพาคนสแกนมาที่หน้านี้'}
-            </p>
           </div>
         </div>
       )}

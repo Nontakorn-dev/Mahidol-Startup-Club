@@ -8,8 +8,9 @@ import type { Viewer } from '@/lib/auth'
  *
  *   decks — Pitch Deck library (/decks): preview for everyone, download after sign-in
  *   cards — share cards (profile / team / co-founder images for IG & LINE, and link previews)
+ *   redesign — desktop layout of the opportunity cards and the "ใกล้ปิดรับใน 7 วัน" strip
  */
-export type Feature = 'decks' | 'cards'
+export type Feature = 'decks' | 'cards' | 'redesign'
 
 function launched(): Set<string> {
   return new Set(

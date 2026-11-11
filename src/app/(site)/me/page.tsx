@@ -178,7 +178,7 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
         </p>
         <div className="grid-events">
           {events.map((e) => (
-            <EventCard key={e.id} e={e} />
+            <EventCard key={e.id} e={e} v2={canSee('redesign', viewer)} />
           ))}
         </div>
       </div>

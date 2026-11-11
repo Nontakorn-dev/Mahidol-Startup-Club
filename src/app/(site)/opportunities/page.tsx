@@ -6,6 +6,8 @@ import SearchBox from '@/components/SearchBox'
 import DeadlineBadge from '@/components/DeadlineBadge'
 import { EmptyState, EventCard } from '@/components/Cards'
 import { listPublishedEvents } from '@/lib/data/events'
+import { getViewer } from '@/lib/auth'
+import { canSee } from '@/lib/features'
 import { closesAt, isClosed, msLeft, thaiDeadline, todayBangkok } from '@/lib/format'
 import { CATEGORIES, CATEGORY_KEYS, type Category } from '@/lib/constants'
 import type { EventRow } from '@/lib/types'
@@ -36,6 +38,8 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<'/op
   const showClosed = str('closed') === '1'
 
   const all = await listPublishedEvents({ category: cat })
+  // New desktop card / strip layout — admins only until `redesign` is launched.
+  const v2 = canSee('redesign', await getViewer())
   const now = Date.now()
   let rows = all.filter((e) => (online ? e.format === 'online' || e.format === 'hybrid' : true))
   if (!showClosed) rows = rows.filter((e) => !isClosed(e, now))
@@ -92,17 +96,35 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<'/op
                   ดูทั้งหมด {closingSoon.length} งาน →
                 </Link>
               </div>
-              <div className="closing-strip">
-                {closingSoon.map((e) => (
-                  <Link key={e.id} href={`/opportunities/${e.slug}`} className="closing-item">
-                    {e.poster_url ? <Image src={e.poster_url} alt="" width={104} height={128} /> : <span style={{ width: 52, height: 64, borderRadius: 10, background: 'var(--bg-3)', flex: 'none' }} />}
-                    <span className="stack" style={{ minWidth: 0, gap: 4 }}>
-                      <b style={{ fontSize: 14, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{e.title}</b>
-                      <DeadlineBadge closesAt={iso(e)} size="sm" />
-                    </span>
-                  </Link>
-                ))}
-              </div>
+              {v2 ? (
+                <div className="closing-strip v2">
+                  {closingSoon.map((e) => (
+                    <Link key={e.id} href={`/opportunities/${e.slug}`} className="closing-item">
+                      {e.poster_url ? <Image src={e.poster_url} alt="" width={144} height={180} /> : <span className="ph" />}
+                      <span className="txt">
+                        <b>{e.title}</b>
+                        <span className="when">
+                          <DeadlineBadge closesAt={iso(e)} size="sm" />
+                          <span>{thaiDeadline(e)}</span>
+                        </span>
+                        {e.organizer && <span className="org">{e.organizer}</span>}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <div className="closing-strip">
+                  {closingSoon.map((e) => (
+                    <Link key={e.id} href={`/opportunities/${e.slug}`} className="closing-item">
+                      {e.poster_url ? <Image src={e.poster_url} alt="" width={104} height={128} /> : <span style={{ width: 52, height: 64, borderRadius: 10, background: 'var(--bg-3)', flex: 'none' }} />}
+                      <span className="stack" style={{ minWidth: 0, gap: 4 }}>
+                        <b style={{ fontSize: 14, lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{e.title}</b>
+                        <DeadlineBadge closesAt={iso(e)} size="sm" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </section>
           )}
 
@@ -193,7 +215,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<'/op
           ) : (
             <div className="grid-events">
               {rows.map((e) => (
-                <EventCard key={e.id} e={e} />
+                <EventCard key={e.id} e={e} v2={v2} />
               ))}
             </div>
           )}

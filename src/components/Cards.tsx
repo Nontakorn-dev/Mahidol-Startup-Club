@@ -56,15 +56,27 @@ export function EventCardH({ e }: { e: EventRow }) {
   )
 }
 
-/** Vertical poster card used on the opportunities grid and search results. */
-export function EventCard({ e, reason }: { e: EventRow; reason?: string }) {
+const FORMAT_LABEL = { online: 'ออนไลน์', hybrid: 'ออนไลน์ + ออนไซต์', onsite: 'ออนไซต์' } as const
+
+/**
+ * Vertical poster card used on the opportunities grid and search results.
+ * `v2` (admins first, feature `redesign`): on desktop the whole poster shows over a blurred copy of
+ * itself, with a short description and key facts underneath. Phones keep the same compact row.
+ */
+export function EventCard({ e, reason, v2 = false }: { e: EventRow; reason?: string; v2?: boolean }) {
   const closed = isClosed(e)
   const blurb = eventBlurb(e)
+  const fmt = e.format ? FORMAT_LABEL[e.format] : null
+  // "ออนไลน์ · ออนไลน์ (ทั่วโลก)" → "ออนไลน์ (ทั่วโลก)": skip the format when the location already says it
+  const where = [fmt && !(e.location || '').startsWith(fmt) ? fmt : null, e.location].filter(Boolean).join(' · ')
   return (
-    <Link href={`/opportunities/${e.slug}`} className={`event-card ${closed ? 'closed' : ''}`}>
+    <Link href={`/opportunities/${e.slug}`} className={`event-card ${closed ? 'closed' : ''} ${v2 ? 'v2' : ''}`}>
       <div className="media">
         {e.poster_url ? (
-          <Image src={e.poster_url} alt={`โปสเตอร์ ${e.title}`} width={640} height={560} />
+          <>
+            {v2 && <Image src={e.poster_url} alt="" aria-hidden="true" width={64} height={80} className="bg" />}
+            <Image src={e.poster_url} alt={`โปสเตอร์ ${e.title}`} width={640} height={560} className="fg" />
+          </>
         ) : (
           <div className="placeholder">ยังไม่มีโปสเตอร์</div>
         )}
@@ -80,6 +92,12 @@ export function EventCard({ e, reason }: { e: EventRow; reason?: string }) {
       </div>
       <div className="info">
         <span className="cat">{CATEGORIES[e.category]}</span>
+        {v2 && (
+          <span className="v2-tags">
+            <span className="tag tag-blue">{CATEGORIES[e.category]}</span>
+            {!closed && <DeadlineBadge closesAt={closesAt(e)?.toISOString() ?? null} openNote={e.open_note} size="sm" />}
+          </span>
+        )}
         {/* Phones show the card as a compact row like the home page: these m-* parts replace the ones above/below. */}
         <span className="m-tags row wrap">
           {closed ? <span className="tag tag-closed">ปิดรับแล้ว</span> : e.is_club && <ClubTag />}
@@ -88,13 +106,40 @@ export function EventCard({ e, reason }: { e: EventRow; reason?: string }) {
         </span>
         <span className="title">{e.title}</span>
         {blurb && <span className="m-summary">{blurb}</span>}
+        {v2 && blurb && <span className="v2-summary">{blurb}</span>}
         <span className="d-only row wrap" style={{ gap: 8, marginTop: 2 }}>
           <DeadlineBadge closesAt={closesAt(e)?.toISOString() ?? null} openNote={e.open_note} size="sm" />
           {e.deadline && !closed && <span style={{ fontSize: 13, color: 'var(--muted)' }}>{thaiDeadline(e)}</span>}
         </span>
-        {(e.format || e.location) && (
+        {where && (
           <span className="d-only" style={{ fontSize: 13, color: 'var(--muted)' }}>
-            {[e.format === 'online' ? 'ออนไลน์' : e.format === 'hybrid' ? 'ออนไลน์ + ออนไซต์' : e.format === 'onsite' ? 'ออนไซต์' : null, e.location].filter(Boolean).join(' · ')}
+            {where}
+          </span>
+        )}
+        {v2 && (
+          <span className="v2-facts">
+            <span>
+              <IconCalendar size={16} />
+              <b>{e.deadline ? `ปิดรับ ${thaiDeadline(e)}` : e.open_note || 'เปิดรับสมัครอยู่'}</b>
+            </span>
+            {e.benefit && (
+              <span>
+                <IconTrophy size={16} />
+                <span className="one">{e.benefit}</span>
+              </span>
+            )}
+            {where && (
+              <span>
+                <IconPin size={16} />
+                <span className="one">{where}</span>
+              </span>
+            )}
+            {e.organizer && (
+              <span>
+                <IconHome size={16} />
+                <span className="one">{e.organizer}</span>
+              </span>
+            )}
           </span>
         )}
         <span className="m-facts">
@@ -109,6 +154,7 @@ export function EventCard({ e, reason }: { e: EventRow; reason?: string }) {
             </span>
           )}
         </span>
+        {v2 && <span className="v2-more">ดูรายละเอียด →</span>}
         {reason && <span className="reason">แนะนำเพราะ {reason}</span>}
       </div>
     </Link>

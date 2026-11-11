@@ -8,6 +8,7 @@ import SearchBox from '@/components/SearchBox'
 import { CofounderCardView, EmptyState, EventCard, SeekerCardView, TeamCardView } from '@/components/Cards'
 import { IconArrowRight, IconClose, IconPlus, IconSparkle } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
+import { canSee } from '@/lib/features'
 import { decodeIntent, encodeIntent, parseIntent, type Engine, type Intent, type ParseStatus, type Target } from '@/lib/ai/intent'
 import { addChipHref, intentChips, runSearch, type SearchResults } from '@/lib/search'
 import { adminClient } from '@/lib/supabase/admin'
@@ -205,7 +206,7 @@ async function Results({ q, f, tab, scope }: { q: string; f: string | null; tab:
         (results.events.length ? (
           <div className="grid-events">
             {results.events.map((r) => (
-              <EventCard key={r.item.id} e={r.item} reason={r.reason} />
+              <EventCard key={r.item.id} e={r.item} reason={r.reason} v2={canSee('redesign', viewer)} />
             ))}
           </div>
         ) : (
