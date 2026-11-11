@@ -176,7 +176,7 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>
           เราจะเตือนก่อนปิดรับ 3 วัน{p.notify_reminders ? '' : ' (ตอนนี้ปิดการเตือนอยู่ — เปิดได้ในหน้าตั้งค่าการแจ้งเตือน)'}
         </p>
-        <div className="grid-events">
+        <div className={`grid-events ${canSee('redesign', viewer) ? 'v2' : ''}`}>
           {events.map((e) => (
             <EventCard key={e.id} e={e} v2={canSee('redesign', viewer)} />
           ))}

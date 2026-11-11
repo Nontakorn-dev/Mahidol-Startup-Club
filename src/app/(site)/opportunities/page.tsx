@@ -213,7 +213,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<'/op
               )}
             </div>
           ) : (
-            <div className="grid-events">
+            <div className={`grid-events ${v2 ? 'v2' : ''}`}>
               {rows.map((e) => (
                 <EventCard key={e.id} e={e} v2={v2} />
               ))}

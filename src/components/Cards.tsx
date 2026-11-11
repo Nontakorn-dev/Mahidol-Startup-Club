@@ -94,6 +94,7 @@ export function EventCard({ e, reason, v2 = false }: { e: EventRow; reason?: str
         <span className="cat">{CATEGORIES[e.category]}</span>
         {v2 && (
           <span className="v2-tags">
+            {closed ? <span className="tag tag-closed">ปิดรับแล้ว</span> : e.is_club && <ClubTag />}
             <span className="tag tag-blue">{CATEGORIES[e.category]}</span>
             {!closed && <DeadlineBadge closesAt={closesAt(e)?.toISOString() ?? null} openNote={e.open_note} size="sm" />}
           </span>
@@ -119,24 +120,12 @@ export function EventCard({ e, reason, v2 = false }: { e: EventRow; reason?: str
         {v2 && (
           <span className="v2-facts">
             <span>
-              <IconCalendar size={16} />
+              <IconCalendar size={18} />
               <b>{e.deadline ? `ปิดรับ ${thaiDeadline(e)}` : e.open_note || 'เปิดรับสมัครอยู่'}</b>
             </span>
-            {e.benefit && (
-              <span>
-                <IconTrophy size={16} />
-                <span className="one">{e.benefit}</span>
-              </span>
-            )}
-            {where && (
-              <span>
-                <IconPin size={16} />
-                <span className="one">{where}</span>
-              </span>
-            )}
             {e.organizer && (
               <span>
-                <IconHome size={16} />
+                <IconHome size={18} />
                 <span className="one">{e.organizer}</span>
               </span>
             )}
@@ -154,7 +143,11 @@ export function EventCard({ e, reason, v2 = false }: { e: EventRow; reason?: str
             </span>
           )}
         </span>
-        {v2 && <span className="v2-more">ดูรายละเอียด →</span>}
+        {v2 && (
+          <span className="v2-more">
+            <span className="btn btn-primary btn-pill btn-sm">ดูรายละเอียด →</span>
+          </span>
+        )}
         {reason && <span className="reason">แนะนำเพราะ {reason}</span>}
       </div>
     </Link>

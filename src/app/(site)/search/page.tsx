@@ -204,7 +204,7 @@ async function Results({ q, f, tab, scope }: { q: string; f: string | null; tab:
 
       {active === 'events' &&
         (results.events.length ? (
-          <div className="grid-events">
+          <div className={`grid-events ${canSee('redesign', viewer) ? 'v2' : ''}`}>
             {results.events.map((r) => (
               <EventCard key={r.item.id} e={r.item} reason={r.reason} v2={canSee('redesign', viewer)} />
             ))}
