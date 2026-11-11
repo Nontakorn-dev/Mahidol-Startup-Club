@@ -24,6 +24,7 @@ export default function PostPage({
   action,
   closed,
   backHref,
+  share,
 }: {
   kind: keyof typeof POST_KIND
   title: string
@@ -38,6 +39,8 @@ export default function PostPage({
   action: ReactNode
   closed?: boolean
   backHref: string
+  /** "สร้างการ์ดแชร์" button (open posts). */
+  share?: ReactNode
 }) {
   return (
     <div className="bg-soft">
@@ -49,6 +52,7 @@ export default function PostPage({
             <h1 style={{ margin: 0 }}>{title}</h1>
             {lead && <p className="lead">{lead}</p>}
             {closed && <span className="tag tag-closed" style={{ alignSelf: 'flex-start' }}>ปิดรับแล้ว</span>}
+            {share && <div className="row wrap" style={{ marginTop: 4 }}>{share}</div>}
           </div>
         </div>
       </section>

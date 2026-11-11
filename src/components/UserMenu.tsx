@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Avatar from './Avatar'
-import { NAV } from './NavLinks'
+import { DECKS_NAV, NAV } from './NavLinks'
 import { IconChevronDown, IconDashboard, IconLogout, IconUser } from './icons'
 
 export default function UserMenu({
@@ -11,11 +11,13 @@ export default function UserMenu({
   avatarUrl,
   email,
   isAdmin,
+  showDecks = false,
 }: {
   name: string
   avatarUrl: string | null
   email: string | null
   isAdmin: boolean
+  showDecks?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -45,7 +47,7 @@ export default function UserMenu({
             <div style={{ fontWeight: 600 }}>{name}</div>
             {email && <div className="muted" style={{ fontSize: 13 }}>{email}</div>}
           </div>
-          {NAV.map((n) => (
+          {(showDecks ? [...NAV, DECKS_NAV] : NAV).map((n) => (
             <Link key={n.href} href={n.href} className="only-mobile" role="menuitem">
               {n.label}
             </Link>

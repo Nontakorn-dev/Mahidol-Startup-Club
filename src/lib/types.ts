@@ -134,3 +134,29 @@ export type CofounderCard = {
   status: string
   created_at: string
 }
+
+export type PitchDeck = {
+  id: string
+  slug: string
+  title: string
+  company: string
+  summary: string | null
+  lessons: string | null
+  industry: string | null
+  stage: string | null
+  raised: string | null
+  year: number | null
+  source_name: string | null
+  source_url: string | null
+  file_path: string
+  file_size: number
+  page_count: number
+  preview_paths: string[]
+  teaser_path: string | null
+  status: 'draft' | 'published'
+  featured: boolean
+  download_count: number
+  created_at: string
+  updated_at: string
+  published_at: string | null
+}

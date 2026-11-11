@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { getViewer } from '@/lib/auth'
+import { canSee } from '@/lib/features'
 import { unreadCount } from '@/lib/data/inbox'
 import { shortName } from '@/lib/format'
 import { SOCIAL } from '@/lib/constants'
@@ -12,13 +13,14 @@ export default async function Header() {
   const viewer = await getViewer()
   const unread = viewer ? await unreadCount(viewer.userId) : 0
   const p = viewer?.profile
+  const showDecks = canSee('decks', viewer)
   return (
     <header className="site-header">
       <div className="bar">
         <Link href="/" className="logo" aria-label="Mahidol Startup Club หน้าแรก">
           <Image src="/assets/logo-2026.png" alt="Mahidol Startup Club" width={172} height={52} priority />
         </Link>
-        <NavLinks />
+        <NavLinks showDecks={showDecks} />
         <div className="header-right">
           <a href={SOCIAL.openChat} target="_blank" rel="noopener" aria-label="LINE OpenChat ของชมรม" title="LINE OpenChat" className="social-btn">
             <img src="/assets/line.png" alt="" />
@@ -38,6 +40,7 @@ export default async function Header() {
                 avatarUrl={p.avatar_url || p.line_picture_url}
                 email={p.email_is_placeholder ? null : p.email}
                 isAdmin={p.role === 'admin'}
+                showDecks={showDecks}
               />
             </>
           ) : (

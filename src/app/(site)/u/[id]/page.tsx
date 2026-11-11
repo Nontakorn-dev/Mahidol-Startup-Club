@@ -5,8 +5,11 @@ import type { Metadata } from 'next'
 import Avatar from '@/components/Avatar'
 import Crumbs from '@/components/Crumbs'
 import ContactButton from '@/components/ContactButton'
+import ShareCardButton from '@/components/ShareCardButton'
 import { IconChatSimple, IconCheck, IconEdit, IconLink, IconLock, IconUserPlus } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
+import { canSee, isLaunched } from '@/lib/features'
+import { env } from '@/lib/env'
 import { adminClient } from '@/lib/supabase/admin'
 import { initialOf, shortName } from '@/lib/format'
 import { ROLES, type Role } from '@/lib/constants'
@@ -23,7 +26,11 @@ async function loadProfile(id: string) {
 export async function generateMetadata({ params }: PageProps<'/u/[id]'>): Promise<Metadata> {
   const { id } = await params
   const p = await loadProfile(id)
-  return { title: p ? shortName(p.first_name, p.last_name) : 'ไม่พบโปรไฟล์' }
+  if (!p) return { title: 'ไม่พบโปรไฟล์' }
+  const title = shortName(p.first_name, p.last_name)
+  // Link previews in LINE / Facebook show the profile card (public profiles, once launched).
+  if (!p.profile_public || !isLaunched('cards')) return { title }
+  return { title, openGraph: { title, images: [{ url: `/api/cards/profile/${p.id}?format=og`, width: 1200, height: 630 }] } }
 }
 
 export default async function PublicProfilePage({ params }: PageProps<'/u/[id]'>) {
@@ -117,9 +124,12 @@ export default async function PublicProfilePage({ params }: PageProps<'/u/[id]'>
             </div>
             <div className="row wrap" style={{ gap: 10, paddingBottom: 4 }}>
               {isMe ? (
-                <Link href="/me" className="btn btn-primary btn-pill">
-                  <IconEdit size={18} /> แก้ไขโปรไฟล์
-                </Link>
+                <>
+                  <Link href="/me" className="btn btn-primary btn-pill">
+                    <IconEdit size={18} /> แก้ไขโปรไฟล์
+                  </Link>
+                  {p.profile_public && canSee('cards', viewer) && <ShareCardButton kind="profile" id={p.id} pageUrl={`${env.siteUrl}/u/${p.id}`} label="สร้างการ์ดโปรไฟล์" />}
+                </>
               ) : (
                 <>
                   <ContactButton targetType="profile" targetId={p.id} kind="message" label="ส่งข้อความ" targetName={name} loggedIn={Boolean(viewer)} icon={<IconChatSimple size={18} />} />

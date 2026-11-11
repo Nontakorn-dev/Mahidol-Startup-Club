@@ -3,12 +3,20 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import PostPage from '@/components/PostPage'
 import ContactButton from '@/components/ContactButton'
+import ShareCardButton from '@/components/ShareCardButton'
 import { getViewer } from '@/lib/auth'
+import { canSee, isLaunched } from '@/lib/features'
+import { env } from '@/lib/env'
 import { getCofounderPost } from '@/lib/data/community'
 import { STAGES, trackLabel } from '@/lib/constants'
 
 export const dynamic = 'force-dynamic'
-export const metadata: Metadata = { title: 'หา Co-Founder' }
+export async function generateMetadata({ params }: PageProps<'/cofounder/[id]'>): Promise<Metadata> {
+  const post = await getCofounderPost((await params).id, null)
+  const title = post?.card.idea_title || 'หา Co-Founder'
+  if (!post || post.card.status !== 'open' || !isLaunched('cards')) return { title }
+  return { title, openGraph: { title, images: [{ url: `/api/cards/cofounder/${post.card.id}?format=og`, width: 1200, height: 630 }] } }
+}
 
 export default async function CofounderPostPage({ params }: PageProps<'/cofounder/[id]'>) {
   const { id } = await params
@@ -25,6 +33,11 @@ export default async function CofounderPostPage({ params }: PageProps<'/cofounde
       author={c.author}
       backHref="/teams?tab=cofounder"
       closed={c.status === 'closed'}
+      share={
+        c.status === 'open' && canSee('cards', viewer) ? (
+          <ShareCardButton kind="cofounder" id={c.id} pageUrl={`${env.siteUrl}/cofounder/${c.id}`} label={c.is_mine ? 'สร้างการ์ดหา Co-Founder' : 'แชร์ประกาศนี้'} />
+        ) : undefined
+      }
       postedAt={c.created_at}
       loggedIn={Boolean(viewer)}
       details={details}

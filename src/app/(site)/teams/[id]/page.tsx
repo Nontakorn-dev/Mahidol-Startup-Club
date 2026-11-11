@@ -3,7 +3,10 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import PostPage from '@/components/PostPage'
 import ContactButton from '@/components/ContactButton'
+import ShareCardButton from '@/components/ShareCardButton'
 import { getViewer } from '@/lib/auth'
+import { canSee, isLaunched } from '@/lib/features'
+import { env } from '@/lib/env'
 import { getTeamPost } from '@/lib/data/community'
 import { ROLES } from '@/lib/constants'
 
@@ -11,7 +14,10 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: PageProps<'/teams/[id]'>): Promise<Metadata> {
   const post = await getTeamPost((await params).id, null)
-  return { title: post ? `ทีม ${post.card.name}` : 'ไม่พบประกาศ' }
+  if (!post) return { title: 'ไม่พบประกาศ' }
+  const title = `ทีม ${post.card.name}`
+  if (post.card.status !== 'open' || !isLaunched('cards')) return { title }
+  return { title, openGraph: { title, description: post.card.pitch, images: [{ url: `/api/cards/team/${post.card.id}?format=og`, width: 1200, height: 630 }] } }
 }
 
 export default async function TeamPostPage({ params }: PageProps<'/teams/[id]'>) {
@@ -29,6 +35,11 @@ export default async function TeamPostPage({ params }: PageProps<'/teams/[id]'>)
       author={t.author}
       backHref="/teams?tab=team"
       closed={t.status === 'closed'}
+      share={
+        t.status === 'open' && canSee('cards', viewer) ? (
+          <ShareCardButton kind="team" id={t.id} pageUrl={`${env.siteUrl}/teams/${t.id}`} label={t.is_mine ? 'สร้างการ์ดชวนคนเข้าทีม' : 'แชร์ประกาศนี้'} />
+        ) : undefined
+      }
       postedAt={t.created_at}
       loggedIn={Boolean(viewer)}
       details={extra?.details ?? null}

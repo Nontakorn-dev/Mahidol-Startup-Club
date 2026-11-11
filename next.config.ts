@@ -41,6 +41,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Share cards / IG slides are drawn with Skia (native binary) — keep it out of the bundle.
+  serverExternalPackages: ['@napi-rs/canvas'],
+  // …and ship the Thai fonts + logo it draws with to the routes that render images.
+  outputFileTracingIncludes: {
+    '/api/cards/**': ['./assets/fonts/*.ttf', './public/assets/logo-2026.png'],
+    '/api/admin/weekly/**': ['./assets/fonts/*.ttf', './public/assets/logo-2026.png'],
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
   },

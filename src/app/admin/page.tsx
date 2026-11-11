@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { IconChevronRight, IconPlus } from '@/components/icons'
+import { IconChevronRight, IconImage, IconPlus } from '@/components/icons'
 import { requireAdmin } from '@/lib/auth'
 import { adminClient } from '@/lib/supabase/admin'
 import { adminTime, formatNumber, isClosed, shortName, thaiLongToday, todayBangkok } from '@/lib/format'
@@ -70,9 +70,14 @@ export default async function AdminDashboard() {
             {thaiLongToday()} · นี่คือสิ่งที่เกิดขึ้นบนเว็บสัปดาห์นี้
           </p>
         </div>
-        <Link href="/admin/events/new" className="btn btn-primary">
-          <IconPlus size={18} /> เพิ่มงานแข่ง
-        </Link>
+        <div className="row wrap" style={{ gap: 10 }}>
+          <Link href="/admin/weekly" className="btn btn-orange">
+            <IconImage size={18} /> สร้างสไลด์ IG สัปดาห์นี้
+          </Link>
+          <Link href="/admin/events/new" className="btn btn-primary">
+            <IconPlus size={18} /> เพิ่มงานแข่ง
+          </Link>
+        </div>
       </div>
 
       <div className="stats">

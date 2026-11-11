@@ -16,7 +16,9 @@
 | เครือข่าย | `/people` — รายชื่อสมาชิก ค้นหา/กรองตามสกิล (ปิดได้ที่ “แสดงโปรไฟล์ของฉัน” ใน `/me`) |
 | ข้อความ | `/inbox` — ส่งข้อความ, ขอทำความรู้จักแบบไม่ระบุชื่อ (เปิดเผยชื่อเมื่อตอบรับ), ชวนเข้าทีม/ขอเข้าทีม, ไฟล์แนบ, อัปเดตสดผ่าน `conversation_pings` |
 | บัญชี | `/login` (Google · อีเมลรหัส 6 หลัก · รหัสผ่าน), `/onboarding`, `/me` (โปรไฟล์ + 🔗 เชื่อมต่อ/ยกเลิก LINE ที่ `#line`), `/settings/interests` (เลือกเรื่องที่สนใจ หลังเชื่อม LINE), `/u/[id]` · ลิงก์เก่า `/settings/notifications`, `/settings/password` เด้งมาที่ `/me` |
-| แอดมิน | `/admin` ภาพรวม · `/admin/imports` ตรวจงานที่ ChatGPT ส่งเข้ามาทุกวัน (API) · `/admin/events` เพิ่ม/แก้งาน + พรีวิว + ดาวหน้าแรก · `/admin/community` ตรวจ/ลบโพสต์ · `/admin/users` ตั้งแอดมิน/ระงับ · `/admin/broadcasts` ส่งประกาศ LINE + อีเมล |
+| คลัง Pitch Deck | `/decks`, `/decks/[slug]` — ทุกคนดูตัวอย่าง 3 หน้าแรก (+ หน้าเบลอ “อีก N หน้า”) · ดาวน์โหลด PDF ฉบับเต็มต้องเข้าสู่ระบบ (`/decks/[slug]/download` → signed URL 2 นาที, บันทึกใน `deck_downloads`) · ยังไม่ล็อกอิน → `/login?next=/decks/…?download=1` แล้วดาวน์โหลดเองเมื่อกลับมา |
+| การ์ดแชร์ (IG / LINE) | ปุ่ม “สร้างการ์ด…” ใน `/u/[id]` (เจ้าของ), `/me`, `/teams/[id]`, `/cofounder/[id]` → รูป PNG เลือกขนาด **IG Story 1080×1920** หรือ **โพสต์ 1080×1350** (`/api/cards/{profile,team,cofounder}/[id]?format=story|post|og`) · แชร์ไฟล์ผ่าน share sheet บนมือถือ, บันทึกรูป, ส่งลิงก์ใน LINE · ลิงก์หน้าเหล่านี้ที่แชร์ใน LINE/Facebook แสดงการ์ดขนาด 1200×630 เป็นภาพตัวอย่าง |
+| แอดมิน | `/admin` ภาพรวม · `/admin/imports` ตรวจงานที่ ChatGPT ส่งเข้ามาทุกวัน (API) · `/admin/events` เพิ่ม/แก้งาน + พรีวิว + ดาวหน้าแรก · `/admin/community` ตรวจ/ลบโพสต์ · `/admin/users` ตั้งแอดมิน/ระงับ · `/admin/broadcasts` ส่งประกาศ LINE + อีเมล · `/admin/weekly` สไลด์ IG “งานแข่งปิดรับสัปดาห์นี้” (ปุ่มบนหน้าภาพรวม) · `/admin/decks` อัปโหลด/แก้ Pitch Deck |
 | LINE OA | webhook: follow/unfollow, account link, ปุ่ม “ยอมรับ/ปฏิเสธ” ในแชต, พิมพ์ประโยคในแชตแล้ว AI ตอบเป็นการ์ดงาน, rich menu |
 
 ### การเชื่อม LINE (Email User ID ↔ LINE User ID)
@@ -33,6 +35,32 @@ LINE ไม่ใช่ช่องทางล็อกอิน — ใช้�
 การเชื่อมผ่าน LINE Login ที่กลับมาในเบราว์เซอร์ของแอป LINE (ไม่มีเซสชันเว็บ) จะแสดงอีเมลแบบปิดบางส่วนของบัญชีที่เชื่อม และต้องกด “ไปต่อในชื่อ …” เอง — ป้องกันการถูกส่งลิงก์ของคนอื่นมาแล้วเข้าสู่ระบบบัญชีเขาโดยไม่รู้ตัว
 
 แอดมิน: อีเมลใน `ADMIN_EMAILS` ได้สิทธิ์แอดมินอัตโนมัติเมื่อล็อกอิน หรือตั้งจาก `/admin/users`
+
+## ฟีเจอร์ที่ซ่อนไว้ก่อนเปิดใช้ (`LAUNCHED_FEATURES`)
+
+ฟีเจอร์ใหม่เปิดให้ **เฉพาะแอดมิน** เห็นก่อน (`src/lib/features.ts`) คนอื่นได้ 404 และไม่มีลิงก์ใดชี้ไป — เปิดให้ทุกคนโดยตั้ง env `LAUNCHED_FEATURES` (คั่นด้วย comma) บน Vercel แล้ว deploy ใหม่ ไม่ต้องแก้โค้ด
+
+| ชื่อ | ฟีเจอร์ |
+| --- | --- |
+| `decks` | คลัง Pitch Deck (`/decks`, เมนูหลัก, sitemap) |
+| `cards` | ปุ่มการ์ดแชร์ + ภาพตัวอย่างลิงก์ (og:image) ของโปรไฟล์/ประกาศ |
+
+```bash
+printf 'decks,cards' | npx vercel env add LAUNCHED_FEATURES production && npx vercel deploy --prod
+```
+
+ก่อนเปิดใช้ แคชของรูปการ์ดเป็น `private, no-store` (ไม่ค้างใน CDN) หลังเปิดใช้แคชสาธารณะ 15 นาที (การ์ดโปรไฟล์ของเจ้าของเองซึ่งแสดงชื่อเต็ม ไม่แคชเสมอ)
+
+## รูปการ์ด & สไลด์ IG (ภาษาไทย)
+
+- วาดด้วย `@napi-rs/canvas` (Skia + HarfBuzz) — **ไม่ใช้ `next/og`** เพราะ Satori วางวรรณยุกต์บนสระบนไม่ได้ (“ที่” กลายเป็น “ที”)
+- ฟอนต์อยู่ใน `assets/fonts/` (Kanit, IBM Plex Sans Thai, Plex Thai Looped สำหรับตัวอักษรย่อบนอวตาร — OFL) และถูก trace เข้า function ผ่าน `outputFileTracingIncludes` ใน `next.config.ts`
+- อีโมจิถูกตัดออกจากข้อความบนรูป (ฟอนต์ไม่มี glyph) · รูปภายนอก (อวตาร/โปสเตอร์) โหลดเฉพาะโฮสต์ที่เชื่อถือ ≤ 6 MB, 5 วินาที
+- `src/lib/cards/share-card.ts` จัดเลย์เอาต์อัตโนมัติ: ถ้าเนื้อหาเยอะ ย่อขนาดลงเล็กน้อยก่อน แล้วค่อยตัดส่วนที่สำคัญน้อย (ผลงานถูกเก็บไว้นานที่สุด) · สไลด์ IG ที่ `src/lib/cards/weekly-slides.ts` (ปก + งานละ 1 รูป สูงสุด 18 งาน + ปิดท้าย = ไม่เกิน 20 รูปตามข้อจำกัด IG) ดาวน์โหลดทีละรูป, ทั้งหมดเป็น .zip, หรือแชร์ทั้งชุดจากมือถือ พร้อมแคปชันให้คัดลอก
+
+## Pitch Deck (อัปโหลด)
+
+แอดมินเลือก PDF ใน `/admin/decks/new` → เบราว์เซอร์ใช้ pdf.js ทำภาพ 3 หน้าแรก (1280px) + หน้าถัดไปแบบเบลอ → อัปโหลดตรงไป Supabase Storage ด้วย signed upload URL (PDF ≤ 50 MB ใหญ่เกิน server action) — PDF อยู่ใน bucket `decks` (private) ภาพตัวอย่างใน `deck-previews` (public) · ตาราง `pitch_decks`, `deck_downloads` (migration `0028_pitch_decks`) · เผยแพร่เฉพาะเด็คที่เจ้าของเปิดเผยต่อสาธารณะ/อนุญาตแล้ว และใส่ที่มาทุกครั้ง
 
 ## วันปิดรับและนับถอยหลัง
 
@@ -172,6 +200,7 @@ src/lib/search.ts      query builder + จัดอันดับ + เหต�
 src/lib/notify.ts      dispatcher LINE → อีเมล → digest
 src/lib/line/          การเชื่อมบัญชี (link.ts), LINE Login consent, Messaging API + Flex builders
 src/lib/data/          อ่านข้อมูล + ซ่อนตัวตนโพสต์ไม่ระบุชื่อ
+src/lib/cards/         รูปการ์ดแชร์ + สไลด์ IG (canvas, ฟอนต์ไทย) · src/lib/weekly.ts เลือกงาน + แคปชัน · src/lib/features.ts ฟีเจอร์ที่ซ่อนก่อนเปิดใช้
 src/lib/importers/     ingest.ts รับ/ตรวจ/กันซ้ำรายการจาก POST /api/imports · text.ts จับคู่งานเดียวกัน
 supabase/migrations/   schema, RLS, storage buckets, seed — 1 ไฟล์ = 1 รายการในประวัติ migration ของ Supabase (ลำดับเดียวกัน)
 scripts/               สคริปต์สร้าง LINE rich menu, นำเข้างานแบบคัดเอง, เครื่องมือทดสอบ (scripts/dev)

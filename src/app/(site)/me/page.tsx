@@ -12,6 +12,9 @@ import { shortName } from '@/lib/format'
 import { isOaFriend } from '@/lib/line/messaging'
 import { ROLES, STAGES, type Role, type Stage, type Track, trackLabel } from '@/lib/constants'
 import SubmitButton from '@/components/SubmitButton'
+import ShareCardButton from '@/components/ShareCardButton'
+import { canSee } from '@/lib/features'
+import { env } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'โปรไฟล์ของฉัน' }
 export const dynamic = 'force-dynamic'
@@ -191,6 +194,7 @@ export default async function MePage({ searchParams }: PageProps<'/me'>) {
           <Crumbs back="/" trail={[{ label: 'หน้าแรก', href: '/' }, { label: 'โปรไฟล์ของฉัน' }]} />
           <div className="row wrap" style={{ justifyContent: 'space-between', gap: 12 }}>
             <h1 style={{ margin: 0, fontWeight: 600, fontSize: 36 }}>{shortName(p.first_name, p.last_name)}</h1>
+            {p.profile_public && canSee('cards', viewer) && <ShareCardButton kind="profile" id={p.id} pageUrl={`${env.siteUrl}/u/${p.id}`} label="สร้างการ์ดโปรไฟล์" />}
           </div>
           <div role="tablist" className="segmented" style={{ alignSelf: 'flex-start' }}>
             {tabs.map((t) => (

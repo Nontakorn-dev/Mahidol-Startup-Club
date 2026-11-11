@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { IconDashboard, IconMegaphone, IconPeople, IconSparkle, IconTrophy, IconUser } from '../icons'
+import { IconDashboard, IconFile, IconImage, IconMegaphone, IconPeople, IconSparkle, IconTrophy, IconUser } from '../icons'
 
 type Item = { href: string; label: string; icon: (p: { size?: number }) => React.ReactNode; exact?: boolean; badge?: 'imports' | 'posts' }
 
@@ -9,6 +9,8 @@ const ITEMS: Item[] = [
   { href: '/admin', label: 'ภาพรวม', icon: IconDashboard, exact: true },
   { href: '/admin/events', label: 'งานแข่ง & ทุน', icon: IconTrophy },
   { href: '/admin/imports', label: 'นำเข้างาน', icon: IconSparkle, badge: 'imports' },
+  { href: '/admin/weekly', label: 'สไลด์ IG ประจำสัปดาห์', icon: IconImage },
+  { href: '/admin/decks', label: 'คลัง Pitch Deck', icon: IconFile },
   { href: '/admin/community', label: 'ทีม & โปรไฟล์', icon: IconPeople, badge: 'posts' },
   { href: '/admin/users', label: 'ผู้ใช้', icon: IconUser },
   { href: '/admin/broadcasts', label: 'ประกาศข่าวสาร', icon: IconMegaphone },

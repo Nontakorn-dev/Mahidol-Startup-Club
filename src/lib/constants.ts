@@ -107,3 +107,7 @@ export const SOCIAL = {
 
 // Home "เปิดรับสมัครอยู่ตอนนี้": 4 cards on desktop (2×2), the first 3 on phones.
 export const HOME_FEATURED_LIMIT = 4
+
+// Pitch Deck library: pages anyone can see before signing in, and industry suggestions.
+export const DECK_FREE_PAGES = 3
+export const DECK_INDUSTRIES = ['Fintech', 'HealthTech', 'EdTech', 'E-commerce', 'SaaS', 'AI', 'Marketplace', 'FoodTech', 'Mobility', 'Social / Media', 'Travel', 'Climate']
