@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Crumbs from '@/components/Crumbs'
 import DeckAutoDownload from '@/components/DeckAutoDownload'
-import { IconDownload, IconExternal, IconEye, IconLock } from '@/components/icons'
+import { IconDownload, IconEye, IconLock } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
 import { canSee } from '@/lib/features'
 import { fileSizeLabel, getDeckBySlug, isEmbedded, previewUrl } from '@/lib/data/decks'
@@ -87,9 +87,6 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
               <div className="deck-embed-frame">
                 <iframe src={deck.embed_url!} title={deck.title} allow="fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
               </div>
-              <a href={deck.embed_url!} target="_blank" rel="noopener" className="deck-embed-open">
-                เปิดเต็มจอ <IconExternal size={14} />
-              </a>
             </div>
           ) : (
             deck.preview_paths.map((p, i) => (
@@ -101,7 +98,9 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
           )}
           {locked > 0 && !(embedded && viewer) && (
             <div className="deck-locked">
-              {deck.teaser_path && <Image src={previewUrl(deck.teaser_path)} alt="" width={640} height={360} className="deck-teaser" aria-hidden="true" />}
+              {(deck.teaser_path || deck.preview_paths[0]) && (
+                <Image src={previewUrl(deck.teaser_path || deck.preview_paths[0])} alt="" width={640} height={360} className={`deck-teaser ${deck.teaser_path ? '' : 'from-cover'}`} aria-hidden="true" />
+              )}
               <div className="deck-locked-body">
                 <span className="deck-lock-ic">
                   <IconLock size={26} />
@@ -149,19 +148,6 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
             </section>
           )}
 
-          {(deck.source_name || deck.source_url) && (
-            <section className="panel side" style={{ gap: 6 }}>
-              <h2>ที่มา</h2>
-              {deck.source_url ? (
-                <a href={deck.source_url} target="_blank" rel="noopener nofollow" className="row" style={{ gap: 6, fontSize: 14 }}>
-                  {deck.source_name || deck.source_url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)} <IconExternal size={14} />
-                </a>
-              ) : (
-                <span style={{ fontSize: 14 }}>{deck.source_name}</span>
-              )}
-              <span className="muted" style={{ fontSize: 12 }}>ลิขสิทธิ์เป็นของเจ้าของเด็ค เผยแพร่เพื่อการศึกษา</span>
-            </section>
-          )}
         </aside>
       </div>
     </div>
