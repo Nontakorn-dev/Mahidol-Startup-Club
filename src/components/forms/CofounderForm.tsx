@@ -4,6 +4,7 @@ import { saveCofounder } from '@/app/actions/posts'
 import ChipSelect from '../ChipSelect'
 import PrivacySection from './PrivacySection'
 import { COMMITMENTS, STAGES, TRACKS, TRACK_KEYS } from '@/lib/constants'
+import { todayBangkok } from '@/lib/format'
 
 type Cofounder = {
   my_skills?: string[]
@@ -17,6 +18,8 @@ type Cofounder = {
   is_anonymous?: boolean
   details?: string | null
   contact?: string | null
+  closes_on?: string | null
+  first_goal?: string | null
   my_domain?: string | null
   seeking_domain?: string | null
 }
@@ -77,6 +80,20 @@ export default function CofounderForm({ c = {}, lineLinked }: { c?: Cofounder; l
           <div className="field">
             <span className="label">ความคืบหน้าของโปรเจกต์</span>
             <ChipSelect name="stage" label="ความคืบหน้าของโปรเจกต์" single options={stageOptions} defaultValue={[c.stage ?? 'idea']} />
+          </div>
+          <div className="field">
+            <label htmlFor="fg">
+              เป้าหมายแรก <span className="opt">(ไม่บังคับ)</span>
+            </label>
+            <input id="fg" name="first_goal" className="input" maxLength={60} defaultValue={c.first_goal ?? ''} placeholder="เช่น ทดลองกับผู้ใช้ 20 คนแรก" />
+            <p className="help">แสดงบนการ์ดแชร์ — เขียนสั้น ๆ ให้คนเห็นภาพว่าจะเริ่มทำอะไรด้วยกัน</p>
+          </div>
+          <div className="field">
+            <label htmlFor="cc">
+              ปิดรับวันที่ <span className="opt">(ไม่บังคับ)</span>
+            </label>
+            <input id="cc" name="closes_on" type="date" className="input" min={todayBangkok()} defaultValue={c.closes_on ?? ''} suppressHydrationWarning />
+            <p className="help">การ์ดจะนับถอยหลังให้ และประกาศปิดเองเมื่อพ้นวันนี้ — เว้นว่างไว้ = เปิดรับไปเรื่อย ๆ</p>
           </div>
           <div className="field">
             <label htmlFor="cm">เวลาที่สามารถทุ่มเทได้</label>

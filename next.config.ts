@@ -42,12 +42,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Share cards / IG slides are drawn with Skia (native binary) — keep it out of the bundle.
-  serverExternalPackages: ['@napi-rs/canvas'],
+  // Native HTML rasterizer for share cards, Skia for weekly slides and text measurement.
+  serverExternalPackages: ['@napi-rs/canvas', '@takumi-rs/core'],
   // …and ship the Thai fonts + logo it draws with to the routes that render images.
   outputFileTracingIncludes: {
     '/api/cards/**': ['./assets/fonts/*.ttf', './public/assets/logo-2026.png'],
     '/api/admin/weekly/**': ['./assets/fonts/*.ttf', './public/assets/logo-2026.png'],
+    '/api/fortune/**': ['./assets/fonts/*.ttf', './public/assets/logo-2026.png'],
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
@@ -70,6 +71,8 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: supabaseHost, pathname: '/storage/v1/object/public/**' },
+      // Pitch Deck previews: private bucket, signed links (migration 0031)
+      { protocol: 'https', hostname: supabaseHost, pathname: '/storage/v1/object/sign/deck-previews/**' },
       // Posters of imported opportunities (Hackza stores them on its own Supabase project)
       { protocol: 'https', hostname: '*.supabase.co', pathname: '/storage/v1/object/public/**' },
       // Posters of imported events whose image was too large to copy into our bucket

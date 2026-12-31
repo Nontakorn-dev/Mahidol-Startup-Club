@@ -1,6 +1,6 @@
 import 'server-only'
 import { adminClient } from '@/lib/supabase/admin'
-import { facultyLine, initialOf, shortName } from '@/lib/format'
+import { facultyLine, initialOf, isClosed, shortName, todayBangkok } from '@/lib/format'
 import type { CofounderCard, Profile, PublicAuthor, SeekerCard, TeamCard } from '@/lib/types'
 import type { Role, Stage, Track } from '@/lib/constants'
 
@@ -42,7 +42,16 @@ async function authorsById(ids: string[]) {
   return new Map((data || []).map((p) => [p.id as string, p as AuthorRow]))
 }
 
-const EVENT_JOIN = 'event:events(id, slug, title)'
+const EVENT_JOIN = 'event:events(id, slug, title, deadline, deadline_at)'
+
+/** PostgREST filter: posts still taking people (no closing date, or it hasn't passed in Bangkok). */
+export const stillOpen = () => `closes_on.is.null,closes_on.gte.${todayBangkok()}`
+/** An open post past its closing date is closed, without anyone pressing a button. */
+export const postStatus = (r: { status: string; closes_on: string | null }) => (r.status === 'open' && isClosed(r.closes_on) ? 'closed' : r.status)
+
+type EventJoin = { id: string; slug: string; title: string; deadline: string | null; deadline_at: string | null } | null
+const eventOf = (e: EventJoin) => (e ? { id: e.id, slug: e.slug, title: e.title } : null)
+const deadlineOf = (e: EventJoin) => (e ? { deadline: e.deadline, deadline_at: e.deadline_at } : null)
 
 type TeamFilter = { eventId?: string; roles?: string[]; ownerId?: string; ids?: string[]; limit?: number; includeClosed?: boolean }
 
@@ -52,7 +61,7 @@ export async function listTeams(viewerId: string | null, f: TeamFilter = {}): Pr
     .select(`*, ${EVENT_JOIN}`)
     .order('created_at', { ascending: false })
     .limit(f.limit ?? 60)
-  q = f.includeClosed ? q.neq('status', 'removed') : q.eq('status', 'open')
+  q = f.includeClosed ? q.neq('status', 'removed') : q.eq('status', 'open').or(stillOpen())
   if (f.eventId) q = q.eq('event_id', f.eventId)
   if (f.roles?.length) q = q.overlaps('roles_needed', f.roles)
   if (f.ownerId) q = q.eq('owner_id', f.ownerId)
@@ -77,16 +86,18 @@ export async function listTeams(viewerId: string | null, f: TeamFilter = {}): Pr
       name: r.name,
       pitch: r.pitch,
       details: r.details,
-      event: r.event ?? null,
+      event: eventOf(r.event),
+      event_deadline: deadlineOf(r.event),
       event_note: r.event_note,
       members_count: r.members_count,
       target_size: r.target_size,
       has_skills: r.has_skills as Role[],
       roles_needed: r.roles_needed as Role[],
       member_initials: initials.slice(0, 4),
+      closes_on: r.closes_on ?? null,
       author: toPublicAuthor(owner, r.is_anonymous),
       is_mine: viewerId === r.owner_id,
-      status: r.status,
+      status: postStatus(r),
       created_at: r.created_at,
     }
   })
@@ -120,7 +131,8 @@ export async function listSeekers(viewerId: string | null, f: SeekerFilter = {})
     looking_text: r.looking_text,
     skills: r.skills?.length ? r.skills : (authors.get(r.owner_id)?.skills || []).slice(0, 3),
     details: r.details,
-    event: r.event ?? null,
+    event: eventOf(r.event),
+      event_deadline: deadlineOf(r.event),
     author: toPublicAuthor(authors.get(r.owner_id), r.is_anonymous),
     is_mine: viewerId === r.owner_id,
     status: r.status,
@@ -136,7 +148,7 @@ export async function listCofounders(viewerId: string | null, f: CofounderFilter
     .select('*')
     .order('created_at', { ascending: false })
     .limit(f.limit ?? 60)
-  q = f.includeClosed ? q.neq('status', 'removed') : q.eq('status', 'open')
+  q = f.includeClosed ? q.neq('status', 'removed') : q.eq('status', 'open').or(stillOpen())
   if (f.seeking?.length) q = q.overlaps('seeking', f.seeking)
   if (f.ownerId) q = q.eq('owner_id', f.ownerId)
   if (f.ids) q = q.in('id', f.ids.length ? f.ids : ['00000000-0000-0000-0000-000000000000'])
@@ -157,10 +169,12 @@ export async function listCofounders(viewerId: string | null, f: CofounderFilter
       commitment: r.commitment,
       my_domain: r.my_domain ?? null,
       seeking_domain: r.seeking_domain ?? null,
+      closes_on: r.closes_on ?? null,
+      first_goal: r.first_goal ?? null,
       skill_tags: (owner?.skills || []).slice(0, 3),
       author: toPublicAuthor(owner, r.is_anonymous),
       is_mine: viewerId === r.owner_id,
-      status: r.status,
+      status: postStatus(r),
       created_at: r.created_at,
     }
   })

@@ -16,9 +16,10 @@
 | เครือข่าย | `/people` — รายชื่อสมาชิก ค้นหา/กรองตามสกิล (ปิดได้ที่ “แสดงโปรไฟล์ของฉัน” ใน `/me`) |
 | ข้อความ | `/inbox` — ส่งข้อความ, ขอทำความรู้จักแบบไม่ระบุชื่อ (เปิดเผยชื่อเมื่อตอบรับ), ชวนเข้าทีม/ขอเข้าทีม, ไฟล์แนบ, อัปเดตสดผ่าน `conversation_pings` |
 | บัญชี | `/login` (Google · อีเมลรหัส 6 หลัก · รหัสผ่าน), `/onboarding`, `/me` (โปรไฟล์ + 🔗 เชื่อมต่อ/ยกเลิก LINE ที่ `#line`), `/settings/interests` (เลือกเรื่องที่สนใจ หลังเชื่อม LINE), `/u/[id]` · ลิงก์เก่า `/settings/notifications`, `/settings/password` เด้งมาที่ `/me` |
-| คลัง Pitch Deck | `/decks`, `/decks/[slug]` — ทุกคนดูตัวอย่าง 3 หน้าแรก (+ หน้าเบลอ “อีก N หน้า”) · ดาวน์โหลด PDF ฉบับเต็มต้องเข้าสู่ระบบ (`/decks/[slug]/download` → signed URL 2 นาที, บันทึกใน `deck_downloads`) · ยังไม่ล็อกอิน → `/login?next=/decks/…?download=1` แล้วดาวน์โหลดเองเมื่อกลับมา |
+| คลัง Pitch Deck | `/decks`, `/decks/[slug]` — ทุกคนดูตัวอย่าง 4 หน้าแรก (+ หน้าเบลอ “อีก N หน้า”) · ดาวน์โหลด PDF ฉบับเต็มต้องเข้าสู่ระบบ (`/decks/[slug]/download` → signed URL 2 นาที, บันทึกใน `deck_downloads`) · ยังไม่ล็อกอิน → `/login?next=/decks/…?download=1` แล้วดาวน์โหลดเองเมื่อกลับมา |
 | การ์ดแชร์ (IG / LINE) | ปุ่ม “สร้างการ์ด…” ใน `/u/[id]` (เจ้าของ), `/me`, `/teams/[id]`, `/cofounder/[id]` → รูป PNG เลือกขนาด **IG Story 1080×1920** หรือ **โพสต์ 1080×1350** (`/api/cards/{profile,team,cofounder}/[id]?format=story|post|og`) · แชร์ไฟล์ผ่าน share sheet บนมือถือ, บันทึกรูป, ส่งลิงก์ใน LINE · ลิงก์หน้าเหล่านี้ที่แชร์ใน LINE/Facebook แสดงการ์ดขนาด 1200×630 เป็นภาพตัวอย่าง |
-| แอดมิน | `/admin` ภาพรวม · `/admin/imports` ตรวจงานที่ ChatGPT ส่งเข้ามาทุกวัน (API) · `/admin/events` เพิ่ม/แก้งาน + พรีวิว + ดาวหน้าแรก · `/admin/community` ตรวจ/ลบโพสต์ · `/admin/users` ตั้งแอดมิน/ระงับ · `/admin/broadcasts` ส่งประกาศ LINE + อีเมล · `/admin/weekly` สไลด์ IG “งานแข่งปิดรับสัปดาห์นี้” (ปุ่มบนหน้าภาพรวม) · `/admin/decks` อัปโหลด/แก้ Pitch Deck |
+| START SOMETHING. 2027 | `/start-something` หน้าแคมเปญ (แสดงเฉพาะบทที่เปิดแล้ว) · `/fortune` เซียมซีสตาร์ตอัป 8 สาย เล่นฟรีไม่ต้องล็อกอิน + การ์ดผล IG Story (`/api/fortune/card/[type]`) · `/weekly` งานปิดรับสัปดาห์นี้ · การ์ดหาทีม (`/api/cards/seeker/[id]`) · My 2027 Goal ใน `/me` · ไฟล์แคมเปญสำหรับทีมอยู่ใน `campaign-2027/` |
+| แอดมิน | `/admin` ภาพรวม · `/admin/releases` สวิตช์เปิด-ปิดฟีเจอร์ · `/admin/imports` ตรวจงานที่ ChatGPT ส่งเข้ามาทุกวัน (API) · `/admin/events` เพิ่ม/แก้งาน + พรีวิว + ดาวหน้าแรก · `/admin/community` ตรวจ/ลบโพสต์ · `/admin/users` ตั้งแอดมิน/ระงับ · `/admin/broadcasts` ส่งประกาศ LINE + อีเมล · `/admin/weekly` สไลด์ IG “งานแข่งปิดรับสัปดาห์นี้” (ปุ่มบนหน้าภาพรวม) · `/admin/decks` อัปโหลด/แก้ Pitch Deck |
 | LINE OA | webhook: follow/unfollow, account link, ปุ่ม “ยอมรับ/ปฏิเสธ” ในแชต, พิมพ์ประโยคในแชตแล้ว AI ตอบเป็นการ์ดงาน, rich menu |
 
 ### การเชื่อม LINE (Email User ID ↔ LINE User ID)
@@ -36,31 +37,39 @@ LINE ไม่ใช่ช่องทางล็อกอิน — ใช้�
 
 แอดมิน: อีเมลใน `ADMIN_EMAILS` ได้สิทธิ์แอดมินอัตโนมัติเมื่อล็อกอิน หรือตั้งจาก `/admin/users`
 
-## ฟีเจอร์ที่ซ่อนไว้ก่อนเปิดใช้ (`LAUNCHED_FEATURES`)
+## เปิดตัวฟีเจอร์ตามกำหนด (Release Control) — `/admin/releases`
 
-ฟีเจอร์ใหม่เปิดให้ **เฉพาะแอดมิน** เห็นก่อน (`src/lib/features.ts`) คนอื่นได้ 404 และไม่มีลิงก์ใดชี้ไป — เปิดให้ทุกคนโดยตั้ง env `LAUNCHED_FEATURES` (คั่นด้วย comma) บน Vercel แล้ว deploy ใหม่ ไม่ต้องแก้โค้ด
+ฟีเจอร์ใหม่ทุกตัว **ซ่อนไว้แม้ deploy แล้ว** จนกว่าแอดมินจะเปิดสวิตช์ใน `/admin/releases` — เปิดก่อนวันที่ล็อกในโค้ดได้ แต่จะรอแล้วขึ้นให้ทุกคนเห็นเองเมื่อถึงวันนั้น ปิดสวิตช์ = ซ่อนทันที · START 2027 (`campaign`) และหน้า `/weekly` พักไว้ ไม่มีสวิตช์ (`parked` ใน `src/lib/features.ts`) สไลด์ IG ประจำสัปดาห์ทำที่ `/admin/weekly`
 
-| ชื่อ | ฟีเจอร์ |
-| --- | --- |
-| `decks` | คลัง Pitch Deck (`/decks`, เมนูหลัก, sitemap) |
-| `cards` | ปุ่มการ์ดแชร์ + ภาพตัวอย่างลิงก์ (og:image) ของโปรไฟล์/ประกาศ |
+| key | ฟีเจอร์ | เปิดได้เร็วที่สุด (ล็อกในโค้ด ) |
+| --- | --- | --- |
+| `campaign` | แบนเนอร์ START SOMETHING. 2027 + หน้า `/start-something` + เมนู “START 2027” | 1 ม.ค. 2027 00:00 |
+| `cards` | การ์ดแชร์ Profile / Team / Co-Founder / หาทีม + เทมเพลต 2027 Limited (ใช้กับทุกการ์ดถึงสิ้น ม.ค. แล้วเปลี่ยนเป็นคลาสสิกเอง 1 ก.พ. 2027) + My 2027 Goal + og:image | 29 ธ.ค. 2026 00:00 |
+| `fortune` | Founder Fortune 2027 `/fortune`, `/fortune/[type]`, `/api/fortune/*` | 2 ม.ค. 2027 00:00 |
+| `decks` | คลัง Pitch Deck `/decks` (เมนู, ดาวน์โหลด, sitemap) | 5 ม.ค. 2027 00:00 |
+| `weekly` | หน้า `/weekly` + แบนเนอร์ใน `/opportunities` (ตัวสร้างสไลด์ `/admin/weekly` เป็นของแอดมินเสมอ) | 11 ม.ค. 2027 00:00 |
+| `redesign` | ดีไซน์การ์ดงานใหม่ (เดสก์ท็อป) | ยังไม่ตั้ง |
 
-```bash
-printf 'decks,cards' | npx vercel env add LAUNCHED_FEATURES production && npx vercel deploy --prod
-```
-
-ก่อนเปิดใช้ แคชของรูปการ์ดเป็น `private, no-store` (ไม่ค้างใน CDN) หลังเปิดใช้แคชสาธารณะ 15 นาที (การ์ดโปรไฟล์ของเจ้าของเองซึ่งแสดงชื่อเต็ม ไม่แคชเสมอ)
+- กฎ (`src/lib/release-logic.ts`, unit test `npm run test:unit`): เปิดสาธารณะเมื่อ ถึง `EARLIEST_LAUNCH` ของฟีเจอร์แล้ว และ `approved` และ `launch_at ≤ ตอนนี้` และไม่ `killed` · อ่าน DB ไม่ได้ → ซ่อน · ตาราง `feature_releases` (migration 0030 — ทุกแถวเริ่มที่ `approved=false`) · แก้เวลา = ต้องอนุมัติใหม่ · ตั้งเวลาก่อนวันที่ล็อกไม่ได้ · “เปิดทันที” ไม่มีให้กด (และเซิร์ฟเวอร์ปฏิเสธ) ก่อนวันที่ล็อก หลังจากนั้นต้องพิมพ์ชื่อ key ยืนยัน · ทุกการเปลี่ยนแปลงบันทึกใน audit log · จะเปิด **เร็วกว่า** วันที่ล็อกต้องแก้โค้ดแล้ว deploy (ตั้งใจให้ยาก)
+- บังคับทุกชั้น: หน้า (404 + noindex), proxy (ผู้ไม่ล็อกอินได้ 404 จริงก่อน render), API (404), sitemap, og:image, ข้อความแคมเปญ, รูปการ์ด (ไม่เก็บใน CDN: `private, no-cache` + ETag ทุกคำขอตรวจสิทธิ์ก่อน), ภาพตัวอย่าง Pitch Deck (bucket private + signed URL 1 ชม. เฉพาะหน้าที่มีสิทธิ์แสดง — migration 0031)
+- ปิดฉุกเฉิน: สถานะอ่านจาก DB ใหม่อย่างน้อยทุก 3 วินาทีต่อเซิร์ฟเวอร์ และไม่เสิร์ฟค่าเก่า (ไม่มี stale-while-revalidate) → มีผลทันทีบนเซิร์ฟเวอร์ที่กด และภายใน ~3 วินาทีทุกที่ รวมถึงเมื่อแก้ใน DB ตรง ๆ · ลิงก์ภาพตัวอย่างเด็คที่แจกไปแล้วหมดอายุภายใน 1 ชม.
+- แอดมินเห็นหน้าเว็บเหมือนผู้ใช้ทุกคน ยกเว้นเซียมซีที่เห็นก่อนในตำแหน่งจริง (`ADMIN_SEES_EARLY`) และเปิดหน้าของฟีเจอร์ที่ยังปิดได้เสมอจากเมนูรูปโปรไฟล์ — ไม่มีคุกกี้พรีวิว
+- ตัวชี้วัดแคมเปญ (นับแบบไม่ระบุตัวตน, ไม่นับแอดมิน) แสดงในหน้าเดียวกัน — ตาราง `campaign_metrics`
+- `LAUNCHED_FEATURES` (env, คั่น comma) ยังบังคับเปิดได้ (legacy) แต่ **ไม่ก่อนวันที่ล็อก** และปิดฉุกเฉินยังชนะ — production ปัจจุบันไม่ได้ตั้งไว้
+- ทดสอบทั้งเมทริกซ์ (Guest/User/Admin × ก่อนเปิด/ตั้งเวลา/เปิด/ปิดฉุกเฉิน + จำลองวันเปิดตัวทีละบท) บน Supabase local: `scripts/test/release-matrix.mjs` (ปฏิเสธการรันกับ production) · นาฬิกาทดสอบ `MSC_TEST_NOW` ใช้ได้เฉพาะเมื่อ Supabase เป็น 127.0.0.1/localhost (production ใช้นาฬิกาจริงเสมอ)
 
 ## รูปการ์ด & สไลด์ IG (ภาษาไทย)
 
-- วาดด้วย `@napi-rs/canvas` (Skia + HarfBuzz) — **ไม่ใช้ `next/og`** เพราะ Satori วางวรรณยุกต์บนสระบนไม่ได้ (“ที่” กลายเป็น “ที”)
+- การ์ดโปรไฟล์ ทีม ประกาศหาเพื่อน และเซียมซีใช้ HTML/CSS พร้อม SVG ที่วาดจากโค้ด แล้วแปลงเป็น PNG ฝั่งเซิร์ฟเวอร์ด้วย `@takumi-rs/core` ใน `src/lib/cards/html.ts` ส่วน `@napi-rs/canvas` ใช้วัดข้อความไทย เตรียมรูปโปรไฟล์ และวาดสไลด์ Weekly
+- ตัวอย่างและคำสั่งสร้างคลิปแนวตั้งอยู่ใน [scripts/msc-reel](scripts/msc-reel/README.md)
 - ฟอนต์อยู่ใน `assets/fonts/` (Kanit, IBM Plex Sans Thai, Plex Thai Looped สำหรับตัวอักษรย่อบนอวตาร — OFL) และถูก trace เข้า function ผ่าน `outputFileTracingIncludes` ใน `next.config.ts`
+- แถบ “สถานะ” บนการ์ดประกาศ: วันปิดรับ (`closes_on` ของประกาศ, ทีมใช้วันปิดรับของงานแข่งแทนได้) + จำนวนที่ขาด · Story นับถอยหลัง, โพสต์/og:image บอกวันที่ (`closingTag` ใน `src/lib/format.ts`) · ประกาศที่พ้น `closes_on` ถือว่าปิดเอง (migration 0032) · ลงประกาศใหม่เสร็จเปิดการ์ดให้ทันที (`?card=1`)
 - อีโมจิถูกตัดออกจากข้อความบนรูป (ฟอนต์ไม่มี glyph) · รูปภายนอก (อวตาร/โปสเตอร์) โหลดเฉพาะโฮสต์ที่เชื่อถือ ≤ 6 MB, 5 วินาที
-- `src/lib/cards/share-card.ts` จัดเลย์เอาต์อัตโนมัติ: ถ้าเนื้อหาเยอะ ย่อขนาดลงเล็กน้อยก่อน แล้วค่อยตัดส่วนที่สำคัญน้อย (ผลงานถูกเก็บไว้นานที่สุด) · สไลด์ IG ที่ `src/lib/cards/weekly-slides.ts` (ปก + งานละ 1 รูป สูงสุด 18 งาน + ปิดท้าย = ไม่เกิน 20 รูปตามข้อจำกัด IG) ดาวน์โหลดทีละรูป, ทั้งหมดเป็น .zip, หรือแชร์ทั้งชุดจากมือถือ พร้อมแคปชันให้คัดลอก
+- `src/lib/cards/share-card.ts` ย่อชื่อและจำกัดจำนวนบรรทัดตามพื้นที่เหนือ QR เมื่อข้อมูลยาว · สไลด์ IG ที่ `src/lib/cards/weekly-slides.ts` (ปก + งานละ 1 รูป สูงสุด 18 งาน + ปิดท้าย = ไม่เกิน 20 รูปตามข้อจำกัด IG) ดาวน์โหลดทีละรูป, ทั้งหมดเป็น .zip, หรือแชร์ทั้งชุดจากมือถือ พร้อมแคปชันให้คัดลอก
 
 ## Pitch Deck (อัปโหลด)
 
-แอดมินเลือก PDF ใน `/admin/decks/new` → เบราว์เซอร์ใช้ pdf.js ทำภาพ 3 หน้าแรก (1280px) + หน้าถัดไปแบบเบลอ → อัปโหลดตรงไป Supabase Storage ด้วย signed upload URL (PDF ≤ 50 MB ใหญ่เกิน server action) — PDF อยู่ใน bucket `decks` (private) ภาพตัวอย่างใน `deck-previews` (public) · ตาราง `pitch_decks`, `deck_downloads` (migration `0028_pitch_decks`) · เผยแพร่เฉพาะเด็คที่เจ้าของเปิดเผยต่อสาธารณะ/อนุญาตแล้ว และใส่ที่มาทุกครั้ง
+แอดมินเลือก PDF ใน `/admin/decks/new` → เบราว์เซอร์ใช้ pdf.js ทำภาพ 4 หน้าแรก (1280px) + หน้าถัดไปแบบเบลอ → อัปโหลดตรงไป Supabase Storage ด้วย signed upload URL (PDF ≤ 50 MB ใหญ่เกิน server action) — PDF อยู่ใน bucket `decks` (private) ภาพตัวอย่างใน `deck-previews` (private ตั้งแต่ migration 0031 — หน้าเว็บแจก signed URL อายุ 1 ชม.) · ตาราง `pitch_decks`, `deck_downloads` (migration `0028_pitch_decks`) · เผยแพร่เฉพาะเด็คที่เจ้าของเปิดเผยต่อสาธารณะ/อนุญาตแล้ว และใส่ที่มาทุกครั้ง
 
 เด็คที่คัดไว้ (ผู้ก่อตั้ง/บริษัทเผยแพร่เอง พร้อมลิงก์ที่มา) อยู่ใน `scripts/data/decks.json` — ไฟล์ PDF ไม่เก็บใน git: วางไว้ในโฟลเดอร์แล้วรัน `node --env-file=.env.local scripts/upload-decks.mjs scripts/data/decks.json --dir <โฟลเดอร์ PDF>` (ทำภาพตัวอย่าง + อัปโหลด + upsert ตาม slug, รันซ้ำได้ · `--dry-run --out <โฟลเดอร์>` ทำแค่ภาพตัวอย่างในเครื่อง)
 

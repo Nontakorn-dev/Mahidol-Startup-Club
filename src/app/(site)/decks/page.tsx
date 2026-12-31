@@ -4,12 +4,14 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { IconDownload, IconFile, IconLock } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
-import { canSee } from '@/lib/features'
-import { isEmbedded, listPublishedDecks, previewUrl } from '@/lib/data/decks'
+import { HIDDEN_METADATA, canOpen } from '@/lib/features'
+import { isEmbedded, listPublishedDecks, previewUrls } from '@/lib/data/decks'
+
+const STAGE_ORDER = ['Pre-seed', 'Seed', 'Series A', 'Series B', 'Series C']
 
 export async function generateMetadata(): Promise<Metadata> {
   // Before launch, people who can't see the library get a plain 404 — no title that names it.
-  if (!canSee('decks', await getViewer())) return { title: 'ไม่พบหน้านี้', robots: { index: false } }
+  if (!(await canOpen('decks', await getViewer()))) return HIDDEN_METADATA
   return {
     title: 'คลัง Pitch Deck',
     description: 'รวม Pitch Deck จากสตาร์ตอัพที่ระดมทุนสำเร็จ ดูตัวอย่างได้ฟรี สมัครสมาชิกเพื่อดาวน์โหลดฉบับเต็ม',
@@ -18,12 +20,30 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DecksPage({ searchParams }: PageProps<'/decks'>) {
   const viewer = await getViewer()
-  if (!canSee('decks', viewer)) notFound()
+  if (!(await canOpen('decks', viewer))) notFound()
   const sp = await searchParams
   const industry = typeof sp.industry === 'string' ? sp.industry : ''
+  const stage = typeof sp.stage === 'string' ? sp.stage : ''
+  const q = typeof sp.q === 'string' ? sp.q.trim().slice(0, 80) : ''
   const all = await listPublishedDecks()
   const industries = [...new Set(all.map((d) => d.industry).filter((x): x is string => Boolean(x)))].sort((a, b) => a.localeCompare(b, 'th'))
-  const decks = industry ? all.filter((d) => d.industry === industry) : all
+  const stages = STAGE_ORDER.filter((s) => all.some((d) => d.stage === s)).concat(
+    [...new Set(all.map((d) => d.stage).filter((x): x is string => Boolean(x) && !STAGE_ORDER.includes(x as string)))].sort(),
+  )
+  const terms = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const decks = all.filter(
+    (d) =>
+      (!industry || d.industry === industry) &&
+      (!stage || d.stage === stage) &&
+      terms.every((t) => [d.title, d.company, d.summary, d.lessons, d.industry, d.stage, d.raised, d.year].join(' ').toLowerCase().includes(t)),
+  )
+  const covers = await previewUrls(decks.map((d) => d.preview_paths[0]))
+  const href = (patch: Record<string, string>) => {
+    const p = new URLSearchParams({ ...(q ? { q } : {}), ...(industry ? { industry } : {}), ...(stage ? { stage } : {}), ...patch })
+    for (const [k, v] of [...p.entries()]) if (!v) p.delete(k)
+    const s = p.toString()
+    return s ? `/decks?${s}` : '/decks'
+  }
 
   return (
     <div className="bg-soft">
@@ -51,31 +71,62 @@ export default async function DecksPage({ searchParams }: PageProps<'/decks'>) {
       </section>
 
       <div className="container" style={{ paddingTop: 28, paddingBottom: 96 }}>
+        <form action="/decks" method="get" role="search" className="deck-search">
+          {industry && <input type="hidden" name="industry" value={industry} />}
+          {stage && <input type="hidden" name="stage" value={stage} />}
+          <input type="search" name="q" defaultValue={q} placeholder="ค้นหาเด็ค เช่น HealthTech, Seed, ตลาด, Business Model" aria-label="ค้นหา Pitch Deck" className="input" maxLength={80} />
+          <button type="submit" className="btn btn-primary">
+            ค้นหา
+          </button>
+        </form>
+
         {industries.length > 1 && (
-          <div role="tablist" aria-label="อุตสาหกรรม" className="segmented" style={{ marginBottom: 24 }}>
-            <Link href="/decks" role="tab" aria-selected={!industry} scroll={false}>
-              ทั้งหมด <span className="n">{all.length}</span>
+          <div role="tablist" aria-label="อุตสาหกรรม" className="segmented" style={{ marginBottom: 12 }}>
+            <Link href={href({ industry: '' })} role="tab" aria-selected={!industry} scroll={false}>
+              ทุกอุตสาหกรรม <span className="n">{all.length}</span>
             </Link>
             {industries.map((i) => (
-              <Link key={i} href={`/decks?industry=${encodeURIComponent(i)}`} role="tab" aria-selected={industry === i} scroll={false}>
+              <Link key={i} href={href({ industry: i })} role="tab" aria-selected={industry === i} scroll={false}>
                 {i}
               </Link>
             ))}
           </div>
         )}
+        {stages.length > 1 && (
+          <div role="tablist" aria-label="ระยะธุรกิจ" className="segmented" style={{ marginBottom: 24 }}>
+            <Link href={href({ stage: '' })} role="tab" aria-selected={!stage} scroll={false}>
+              ทุกระยะ
+            </Link>
+            {stages.map((s) => (
+              <Link key={s} href={href({ stage: s })} role="tab" aria-selected={stage === s} scroll={false}>
+                {s}
+              </Link>
+            ))}
+          </div>
+        )}
+        {(q || industry || stage) && (
+          <p className="muted" style={{ margin: '0 0 16px', fontSize: 14 }}>
+            พบ {decks.length} เด็ค{q ? ` สำหรับ “${q}”` : ''} · <Link href="/decks">ล้างตัวกรอง</Link>
+          </p>
+        )}
 
         {decks.length === 0 ? (
           <div className="empty">
-            <h3>ยังไม่มี Pitch Deck</h3>
-            <p style={{ margin: 0 }}>ทีมชมรมกำลังรวบรวม — กลับมาดูเร็วๆ นี้</p>
+            <h3>{all.length ? 'ไม่พบเด็คที่ตรงกับการค้นหา' : 'ยังไม่มี Pitch Deck'}</h3>
+            <p style={{ margin: 0 }}>{all.length ? 'ลองคำอื่น หรือล้างตัวกรอง' : 'ทีมชมรมกำลังรวบรวม — กลับมาดูเร็วๆ นี้'}</p>
+            {all.length > 0 && (
+              <Link href="/decks" className="btn btn-outline btn-pill">
+                ดูเด็คทั้งหมด
+              </Link>
+            )}
           </div>
         ) : (
           <div className="grid-decks">
             {decks.map((d) => (
               <Link key={d.id} href={`/decks/${d.slug}`} className="deck-card">
                 <span className="deck-cover">
-                  {d.preview_paths[0] ? (
-                    <Image src={previewUrl(d.preview_paths[0])} alt={`หน้าปก ${d.title}`} width={640} height={360} sizes="(max-width: 640px) 100vw, 360px" />
+                  {d.preview_paths[0] && covers.has(d.preview_paths[0]) ? (
+                    <Image src={covers.get(d.preview_paths[0])!} alt={`หน้าปก ${d.title}`} width={640} height={360} sizes="(max-width: 640px) 100vw, 360px" />
                   ) : (
                     <span className="deck-cover-empty">
                       <IconFile size={36} />

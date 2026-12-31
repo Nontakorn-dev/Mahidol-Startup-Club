@@ -39,6 +39,7 @@ export function registerFonts() {
   GlobalFonts.registerFromPath(path.join(dir, 'IBMPlexSansThai-Regular.ttf'), BODY)
   GlobalFonts.registerFromPath(path.join(dir, 'IBMPlexSansThai-SemiBold.ttf'), BODY)
   GlobalFonts.registerFromPath(path.join(dir, 'IBMPlexSansThaiLooped-SemiBold.ttf'), INITIAL)
+  GlobalFonts.registerFromPath(path.join(dir, 'Kanit-Black.ttf'), 'KanitBlack')
   fontsReady = true
 }
 

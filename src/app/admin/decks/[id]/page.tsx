@@ -4,7 +4,7 @@ import DeckEditor from '@/components/admin/DeckEditor'
 import { deleteDeck } from '@/app/actions/decks'
 import { requireAdmin } from '@/lib/auth'
 import { adminClient } from '@/lib/supabase/admin'
-import { previewUrl } from '@/lib/data/decks'
+import { previewUrls } from '@/lib/data/decks'
 import type { PitchDeck } from '@/lib/types'
 
 export const metadata: Metadata = { title: 'แก้ไข Pitch Deck' }
@@ -18,9 +18,10 @@ export default async function EditDeckPage({ params, searchParams }: PageProps<'
   const deck = data as PitchDeck | null
   if (!deck) notFound()
   const saved = (await searchParams).saved
+  const urls = await previewUrls(deck.preview_paths)
   return (
     <>
-      <DeckEditor deck={deck} previews={deck.preview_paths.map(previewUrl)} saved={typeof saved === 'string' ? saved : undefined} />
+      <DeckEditor deck={deck} previews={deck.preview_paths.map((p) => urls.get(p) ?? '')} saved={typeof saved === 'string' ? saved : undefined} />
       <form action={deleteDeck} className="row" style={{ justifyContent: 'flex-end' }}>
         <input type="hidden" name="id" value={deck.id} />
         <button type="submit" className="btn btn-ghost btn-sm" style={{ color: 'var(--danger)' }}>

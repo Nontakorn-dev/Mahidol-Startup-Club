@@ -5,6 +5,9 @@ import SearchBox from '@/components/SearchBox'
 import PostActions from '@/components/PostActions'
 import { CofounderCardView, EmptyState, SeekerCardView, TeamCardView } from '@/components/Cards'
 import { getViewer } from '@/lib/auth'
+import { y2027ThemeOn } from '@/lib/campaign'
+import { env } from '@/lib/env'
+import { canSee } from '@/lib/features'
 import { byTrust } from '@/lib/post-order'
 import { listCofounders, listSeekers, listTeams } from '@/lib/data/community'
 import { adminClient } from '@/lib/supabase/admin'
@@ -42,6 +45,7 @@ export default async function TeamsPage({ searchParams }: PageProps<'/teams'>) {
   const viewer = await getViewer()
   const uid = viewer?.userId ?? null
   const loggedIn = Boolean(viewer)
+  const share = (await canSee('cards', viewer)) ? { siteUrl: env.siteUrl, y2027: y2027ThemeOn() } : null
   const [teams, seekers, cofounders, event] = await Promise.all([
     listTeams(uid, { eventId }),
     listSeekers(uid, { eventId }),
@@ -54,9 +58,9 @@ export default async function TeamsPage({ searchParams }: PageProps<'/teams'>) {
   const qs = (t: Tab) => `/teams${t === 'all' ? '' : `?tab=${t}`}${eventId ? `${t === 'all' ? '?' : '&'}event=${eventId}` : ''}`
 
   const cards = [
-    ...(tab !== 'cofounder' ? teams.map((t) => ({ author: t.author, at: t.created_at, key: `t-${t.id}`, node: <TeamCardView t={t} loggedIn={loggedIn} /> })) : []),
-    ...(tab !== 'cofounder' ? seekers.map((s) => ({ author: s.author, at: s.created_at, key: `s-${s.id}`, node: <SeekerCardView s={s} loggedIn={loggedIn} /> })) : []),
-    ...(tab === 'all' || tab === 'cofounder' ? cofounders.map((c) => ({ author: c.author, at: c.created_at, key: `c-${c.id}`, node: <CofounderCardView c={c} loggedIn={loggedIn} /> })) : []),
+    ...(tab !== 'cofounder' ? teams.map((t) => ({ author: t.author, at: t.created_at, key: `t-${t.id}`, node: <TeamCardView t={t} loggedIn={loggedIn} share={share} /> })) : []),
+    ...(tab !== 'cofounder' ? seekers.map((s) => ({ author: s.author, at: s.created_at, key: `s-${s.id}`, node: <SeekerCardView s={s} loggedIn={loggedIn} share={share} /> })) : []),
+    ...(tab === 'all' || tab === 'cofounder' ? cofounders.map((c) => ({ author: c.author, at: c.created_at, key: `c-${c.id}`, node: <CofounderCardView c={c} loggedIn={loggedIn} share={share} /> })) : []),
   ].sort(byTrust)
 
   const empty: Record<Tab, { title: string; body: string; href: string; cta: string }> = {
@@ -82,6 +86,8 @@ export default async function TeamsPage({ searchParams }: PageProps<'/teams'>) {
 
       <div className="container" style={{ paddingTop: 28, paddingBottom: 96 }}>
         <div className="stack" style={{ gap: 22 }}>
+          <PostActions heading={share ? 'ลงประกาศ รับการ์ดไว้แชร์' : 'ลงประกาศ'} eventId={eventId} cards={share} />
+
           <div className="row wrap" style={{ justifyContent: 'space-between', gap: 12 }}>
             <div role="tablist" aria-label="ประเภทประกาศ" className="segmented">
               {TABS.filter((t) => !(eventId && t.key === 'cofounder')).map((t) => (
@@ -127,8 +133,6 @@ export default async function TeamsPage({ searchParams }: PageProps<'/teams'>) {
               }
             />
           )}
-
-          <PostActions heading="ลงประกาศ" eventId={eventId} />
         </div>
       </div>
     </div>

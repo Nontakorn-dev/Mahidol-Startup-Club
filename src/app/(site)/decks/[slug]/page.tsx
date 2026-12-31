@@ -7,8 +7,8 @@ import DeckAutoDownload from '@/components/DeckAutoDownload'
 import DeckViewer from '@/components/DeckViewer'
 import { IconDownload, IconEye, IconLock } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
-import { canSee } from '@/lib/features'
-import { fileSizeLabel, getDeckBySlug, isEmbedded, previewUrl } from '@/lib/data/decks'
+import { HIDDEN_METADATA, canOpen, isLaunched } from '@/lib/features'
+import { fileSizeLabel, getDeckBySlug, isEmbedded, previewUrls } from '@/lib/data/decks'
 import { adminClient } from '@/lib/supabase/admin'
 import { after } from 'next/server'
 import { formatNumber } from '@/lib/format'
@@ -17,24 +17,27 @@ export const dynamic = 'force-dynamic'
 
 export async function generateMetadata({ params }: PageProps<'/decks/[slug]'>): Promise<Metadata> {
   const viewer = await getViewer()
-  if (!canSee('decks', viewer)) return { title: 'ไม่พบหน้านี้', robots: { index: false } }
+  if (!(await canOpen('decks', viewer))) return HIDDEN_METADATA
   const deck = await getDeckBySlug(decodeURIComponent((await params).slug), viewer?.profile.role === 'admin')
   if (!deck) return { title: 'คลัง Pitch Deck' }
   const cover = deck.preview_paths[0]
   return {
     title: `${deck.title} — Pitch Deck`,
     description: deck.summary || `Pitch Deck ของ ${deck.company} ดูตัวอย่างฟรีที่ Mahidol Startup Club`,
-    openGraph: cover ? { images: [{ url: previewUrl(cover) }] } : undefined,
+    // Social preview only once the library is public (crawlers are visitors).
+    openGraph: cover && (await isLaunched('decks')) ? { images: [{ url: (await previewUrls([cover])).get(cover) ?? '/assets/hero-connect.png' }] } : undefined,
   }
 }
 
 export default async function DeckPage({ params, searchParams }: PageProps<'/decks/[slug]'>) {
   const viewer = await getViewer()
-  if (!canSee('decks', viewer)) notFound()
+  if (!(await canOpen('decks', viewer))) notFound()
   const slug = decodeURIComponent((await params).slug)
   const deck = await getDeckBySlug(slug, viewer?.profile.role === 'admin')
   if (!deck) notFound()
   const embedded = isEmbedded(deck)
+  const urls = await previewUrls([...deck.preview_paths, deck.teaser_path])
+  const img = (p: string) => urls.get(p) ?? ''
   const wantsDownload = (await searchParams).download === '1'
   const downloadHref = `/decks/${encodeURIComponent(deck.slug)}/download`
   const deckPath = `/decks/${encodeURIComponent(deck.slug)}`
@@ -92,7 +95,7 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
                   <iframe src={deck.embed_url!} title={deck.title} allow="fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
                 ) : (
                   <div className="deck-embed-locked">
-                    {deck.preview_paths[0] && <Image src={previewUrl(deck.preview_paths[0])} alt={`หน้าปก ${deck.title}`} width={1280} height={720} sizes="(max-width: 900px) 100vw, 780px" priority className="cover" />}
+                    {deck.preview_paths[0] && urls.has(deck.preview_paths[0]) && <Image src={img(deck.preview_paths[0])} alt={`หน้าปก ${deck.title}`} width={1280} height={720} sizes="(max-width: 900px) 100vw, 780px" priority className="cover" />}
                     <div className="bar">
                       <span className="msg">
                         <IconLock size={18} /> เข้าสู่ระบบเพื่อดูอีก {locked} หน้า
@@ -108,8 +111,8 @@ export default async function DeckPage({ params, searchParams }: PageProps<'/dec
           ) : (
             <DeckViewer
               title={deck.title}
-              slides={deck.preview_paths.map(previewUrl)}
-              teaser={deck.teaser_path ? previewUrl(deck.teaser_path) : null}
+              slides={deck.preview_paths.filter((p) => urls.has(p)).map(img)}
+              teaser={deck.teaser_path && urls.has(deck.teaser_path) ? img(deck.teaser_path) : null}
               pages={deck.page_count}
               loggedIn={Boolean(viewer)}
               loginHref={loginHref}

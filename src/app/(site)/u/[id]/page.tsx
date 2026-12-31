@@ -9,8 +9,10 @@ import ShareCardButton from '@/components/ShareCardButton'
 import { IconChatSimple, IconCheck, IconEdit, IconLink, IconLock, IconUserPlus } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
 import { canSee, isLaunched } from '@/lib/features'
+import { y2027ThemeOn } from '@/lib/campaign'
 import { env } from '@/lib/env'
 import { adminClient } from '@/lib/supabase/admin'
+import { stillOpen } from '@/lib/data/community'
 import { initialOf, shortName } from '@/lib/format'
 import { ROLES, type Role } from '@/lib/constants'
 import type { Profile } from '@/lib/types'
@@ -29,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<'/u/[id]'>): Promis
   if (!p) return { title: 'ไม่พบโปรไฟล์' }
   const title = shortName(p.first_name, p.last_name)
   // Link previews in LINE / Facebook show the profile card (public profiles, once launched).
-  if (!p.profile_public || !isLaunched('cards')) return { title }
+  if (!p.profile_public || !(await isLaunched('cards'))) return { title }
   return { title, openGraph: { title, images: [{ url: `/api/cards/profile/${p.id}?format=og`, width: 1200, height: 630 }] } }
 }
 
@@ -39,6 +41,7 @@ export default async function PublicProfilePage({ params }: PageProps<'/u/[id]'>
   if (!p) notFound()
   const viewer = await getViewer()
   const isMe = viewer?.userId === p.id
+  const showCards = await canSee('cards', viewer)
   if (!p.profile_public && !isMe) {
     return (
       <div className="bg-soft">
@@ -63,6 +66,7 @@ export default async function PublicProfilePage({ params }: PageProps<'/u/[id]'>
       .select('id, name, pitch, roles_needed, event:events(slug, title, poster_url)')
       .eq('owner_id', p.id)
       .eq('status', 'open')
+      .or(stillOpen())
       .eq('is_anonymous', false)
       .order('created_at', { ascending: false }),
     db
@@ -110,6 +114,11 @@ export default async function PublicProfilePage({ params }: PageProps<'/u/[id]'>
                 )}
               </div>
               {p.headline && <span style={{ fontSize: 17 }}>{p.headline}</span>}
+              {showCards && p.goal_2027 && (
+                <span className="goal-2027">
+                  <span className="k">MY 2027 GOAL</span> {p.goal_2027}
+                </span>
+              )}
               {meta && (
                 <span className="muted" style={{ fontSize: 14 }}>
                   {meta}
@@ -128,7 +137,7 @@ export default async function PublicProfilePage({ params }: PageProps<'/u/[id]'>
                   <Link href="/me" className="btn btn-primary btn-pill">
                     <IconEdit size={18} /> แก้ไขโปรไฟล์
                   </Link>
-                  {p.profile_public && canSee('cards', viewer) && <ShareCardButton kind="profile" id={p.id} pageUrl={`${env.siteUrl}/u/${p.id}`} label="สร้างการ์ดโปรไฟล์" />}
+                  {p.profile_public && showCards && <ShareCardButton kind="profile" id={p.id} pageUrl={`${env.siteUrl}/u/${p.id}`} label="สร้างการ์ดโปรไฟล์" y2027={y2027ThemeOn()} goal={p.goal_2027 ?? null} canEditGoal />}
                 </>
               ) : (
                 <>

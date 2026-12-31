@@ -5,3 +5,8 @@ node_modules
 .next
 videos
 pitch-decks
+
+# Campaign material for the team (several GB) — never part of the site
+campaign-2027
+generated_images
+output

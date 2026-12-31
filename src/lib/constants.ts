@@ -46,7 +46,8 @@ export const TRACK_SEEK_LABEL: Record<Track, string> = {
 /** "Domain expert" with its field when given: "ผู้เชี่ยวชาญด้านการแพทย์". */
 export function trackLabel(t: Track, domain: string | null | undefined, seeking = true): string {
   if (t === 'domain_expert' && domain) return `ผู้เชี่ยวชาญด้าน${domain}`
-  return seeking ? TRACK_SEEK_LABEL[t] : TRACKS[t]
+  // Unknown keys (old or hand-edited rows) show as-is rather than breaking a page or a card.
+  return (seeking ? TRACK_SEEK_LABEL[t] : TRACKS[t]) ?? String(t)
 }
 
 export const STAGES = {
@@ -107,7 +108,15 @@ export const SOCIAL = {
 
 // Home "เปิดรับสมัครอยู่ตอนนี้": 4 cards on desktop (2×2), the first 3 on phones.
 export const HOME_FEATURED_LIMIT = 4
+/** On phones the same section is a stack to swipe through, so it can hold more (the rest are hidden in CSS on wider screens). */
+export const HOME_STACK_LIMIT = 8
 
 // Pitch Deck library: pages anyone can see before signing in, and industry suggestions.
 export const DECK_FREE_PAGES = 4
+
+/** Share cards use the START SOMETHING. 2027 Limited Edition template until this moment (Asia/Bangkok), then the club's classic one. */
+export const Y2027_THEME_UNTIL = '2027-02-01T00:00:00+07:00'
+/** The one share-card template in use at `now` — picked by date for everyone, never by the user. */
+export const cardThemeAt = (now: number): 'y2027' | 'classic' => (now < Date.parse(Y2027_THEME_UNTIL) ? 'y2027' : 'classic')
+export const GOAL_2027_MAX = 80
 export const DECK_INDUSTRIES = ['Fintech', 'HealthTech', 'EdTech', 'E-commerce', 'SaaS', 'AI', 'Marketplace', 'FoodTech', 'Mobility', 'Social / Media', 'Travel', 'Climate']

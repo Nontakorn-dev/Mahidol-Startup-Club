@@ -3,11 +3,16 @@ import Link from 'next/link'
 import Image from 'next/image'
 import SearchBox from '@/components/SearchBox'
 import PostActions from '@/components/PostActions'
+import SwipeStack from '@/components/SwipeStack'
 import ConnectMap from '@/components/ConnectMap'
+import CampaignBanner from '@/components/CampaignBanner'
 import { CofounderCardView, EmptyState, EventCardH, SeekerCardView, TeamCardView } from '@/components/Cards'
 import { IconArrowRight, IconPeople, IconTrophy, IconUser, IconUserPlus } from '@/components/icons'
 import { getViewer } from '@/lib/auth'
-import { byTrust } from '@/lib/post-order'
+import { y2027ThemeOn } from '@/lib/campaign'
+import { env } from '@/lib/env'
+import { canSee } from '@/lib/features'
+import { PINNED_COFOUNDERS, byTrust } from '@/lib/post-order'
 import { homeFeaturedEvents } from '@/lib/data/events'
 import { listCofounders, listSeekers, listTeams } from '@/lib/data/community'
 
@@ -43,18 +48,22 @@ function Marquee() {
 export default async function HomePage() {
   const viewer = await getViewer()
   const uid = viewer?.userId ?? null
-  const [{ events, openCount }, teams, seekers, cofounders] = await Promise.all([
+  const showFortune = await canSee('fortune', viewer)
+  const [{ events, openCount }, teams, seekers, latest, pinned] = await Promise.all([
     homeFeaturedEvents(),
     listTeams(uid, { limit: 6 }),
     listSeekers(uid, { limit: 6 }),
     listCofounders(uid, { limit: 6 }),
+    listCofounders(uid, { ids: PINNED_COFOUNDERS }),
   ])
-  // One feed, newest first: teams looking for people, people looking for a team, co-founder posts.
+  const cofounders = [...pinned, ...latest.filter((c) => !PINNED_COFOUNDERS.includes(c.id))]
+  // One feed, pinned posts then newest first: teams looking for people, people looking for a team, co-founder posts.
   const loggedIn = Boolean(viewer)
+  const share = (await canSee('cards', viewer)) ? { siteUrl: env.siteUrl, y2027: y2027ThemeOn() } : null
   const feed = [
-    ...teams.map((t) => ({ kind: 'team' as const, author: t.author, at: t.created_at, node: <TeamCardView t={t} loggedIn={loggedIn} />, key: `t-${t.id}` })),
-    ...seekers.map((s) => ({ kind: 'seeker' as const, author: s.author, at: s.created_at, node: <SeekerCardView s={s} loggedIn={loggedIn} />, key: `s-${s.id}` })),
-    ...cofounders.map((c) => ({ kind: 'cofounder' as const, author: c.author, at: c.created_at, node: <CofounderCardView c={c} loggedIn={loggedIn} />, key: `c-${c.id}` })),
+    ...teams.map((t) => ({ kind: 'team' as const, author: t.author, at: t.created_at, node: <TeamCardView t={t} loggedIn={loggedIn} share={share} />, key: `t-${t.id}` })),
+    ...seekers.map((s) => ({ kind: 'seeker' as const, author: s.author, at: s.created_at, node: <SeekerCardView s={s} loggedIn={loggedIn} share={share} />, key: `s-${s.id}` })),
+    ...cofounders.map((c) => ({ kind: 'cofounder' as const, author: c.author, at: c.created_at, node: <CofounderCardView c={c} loggedIn={loggedIn} share={share} />, key: `c-${c.id}` })),
   ]
     .sort(byTrust)
     .slice(0, 6)
@@ -76,26 +85,42 @@ export default async function HomePage() {
             <div className="hero-search">
               <SearchBox variant="hero" />
             </div>
-            <nav aria-label="Explore" className="explore">
-              <Link href="/opportunities">
-                <span className="ic">
-                  <IconTrophy size={18} />
-                </span>
-                งานแข่ง &amp; ทุน
-              </Link>
-              <Link href="/teams">
-                <span className="ic">
-                  <IconPeople size={18} />
-                </span>
-                {/* Short label here only; the page itself is "หาทีม & Co-Founder" */}
-                หาทีม
-              </Link>
-              <Link href="/people">
-                <span className="ic">
-                  <IconUserPlus size={18} />
-                </span>
-                เครือข่าย
-              </Link>
+            <nav aria-label="Explore" className="explore-block">
+              <div className="explore">
+                <Link href="/opportunities">
+                  <span className="ic">
+                    <IconTrophy size={18} />
+                  </span>
+                  งานแข่ง &amp; ทุน
+                </Link>
+                <Link href="/teams">
+                  <span className="ic">
+                    <IconPeople size={18} />
+                  </span>
+                  {/* Short label here only; the page itself is "หาทีม & Co-Founder" */}
+                  หาทีม
+                </Link>
+                <Link href="/people">
+                  <span className="ic">
+                    <IconUserPlus size={18} />
+                  </span>
+                  เครือข่าย
+                </Link>
+              </div>
+              {showFortune && (
+                <Link href="/fortune" className="ft-strip">
+                  <img src="/assets/fortune/cup.webp" alt="" width={404} height={886} />
+                  <span className="tx">
+                    <b>เซียมซีคู่หู 2027</b>
+                    <span className="d">
+                      <span className="how">ตอบ 9 ข้อ <span className="then">แล้ว</span></span>เขย่าหาคู่หู<span className="who"> Founder </span>ที่เข้ากับคุณ
+                    </span>
+                  </span>
+                  <span className="go">
+                    <em>เริ่มเล่น</em> <IconArrowRight size={18} />
+                  </span>
+                </Link>
+              )}
             </nav>
           </div>
           <div className="art" style={{ flex: '1 1 420px', minWidth: 0, justifyContent: 'center' }}>
@@ -112,6 +137,8 @@ export default async function HomePage() {
       </section>
 
       <Marquee />
+
+      <CampaignBanner viewer={viewer} variant="home" />
 
       <section style={{ background: 'linear-gradient(180deg, #F4F7FC 0%, #E1E9F8 100%)' }}>
         <div className="container section home-open">
@@ -134,11 +161,7 @@ export default async function HomePage() {
                   <IconArrowRight size={18} />
                 </span>
               </Link>
-              <div className="home-open-grid">
-                {events.map((e) => (
-                  <EventCardH key={e.id} e={e} />
-                ))}
-              </div>
+              <SwipeStack className="home-open-grid" label="งานที่เปิดรับสมัคร" items={events.map((e) => ({ key: e.id, node: <EventCardH e={e} /> }))} />
             </>
           ) : (
             <EmptyState title="ยังไม่มีงานที่เปิดรับตอนนี้" body="ติดตามประกาศจากชมรมผ่าน LINE ได้เลย" />
@@ -151,7 +174,10 @@ export default async function HomePage() {
           <div className="head-row posts-head" style={{ marginBottom: 24 }}>
             <div className="stack" style={{ gap: 6 }}>
               <h2 className="section-title">หาทีม &amp; Co-Founder</h2>
-              <p className="home-posts-sub">ทีมแข่งที่เปิดรับสมาชิก ผู้ที่ต้องการเข้าร่วมทีม และผู้ที่หา Co-Founder</p>
+              <p className="home-posts-sub">
+                <span className="long">ทีมแข่งที่เปิดรับสมาชิก ผู้ที่ต้องการเข้าร่วมทีม และผู้ที่หา Co-Founder</span>
+                <span className="short">เจอเพื่อนร่วมทีมและผู้ร่วมก่อตั้งที่นี่</span>
+              </p>
             </div>
             <Link href="/teams" className="cta-link">
               ดูทั้งหมด
@@ -161,6 +187,8 @@ export default async function HomePage() {
             </Link>
           </div>
 
+          <PostActions heading={feed.length ? (share ? 'ลงประกาศ รับการ์ดไว้แชร์' : 'ลงประกาศ') : 'ยังไม่มีประกาศ — ลงเป็นคนแรกได้เลย'} cards={share} />
+
           <Link href="/teams" className="cta-link posts-cta-block">
             ดูประกาศทั้งหมด
             <span className="arrow" aria-hidden="true">
@@ -168,17 +196,7 @@ export default async function HomePage() {
             </span>
           </Link>
 
-          {feed.length > 0 && (
-            <div className="home-posts">
-              {feed.map((f) => (
-                <div key={f.key} className="home-post">
-                  {f.node}
-                </div>
-              ))}
-            </div>
-          )}
-
-          <PostActions heading={feed.length ? 'ลงประกาศ' : 'ยังไม่มีประกาศ — ลงเป็นคนแรกได้เลย'} />
+          {feed.length > 0 && <SwipeStack className="home-posts" label="ประกาศหาทีมและ Co-Founder" items={feed.map((f) => ({ key: f.key, node: f.node }))} />}
         </div>
       </section>
     </>

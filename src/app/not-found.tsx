@@ -1,4 +1,8 @@
 import Link from 'next/link'
+import type { Metadata } from 'next'
+
+// Same title as a not-yet-launched page (HIDDEN_METADATA), so the two look identical to visitors.
+export const metadata: Metadata = { title: 'ไม่พบหน้านี้', robots: { index: false, follow: false } }
 
 export default function NotFound() {
   return (

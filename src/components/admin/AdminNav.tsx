@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { IconDashboard, IconFile, IconImage, IconMegaphone, IconPeople, IconSparkle, IconTrophy, IconUser } from '../icons'
+import { IconCalendar, IconDashboard, IconFile, IconImage, IconMegaphone, IconPeople, IconSparkle, IconTrophy, IconUser } from '../icons'
 
 type Item = { href: string; label: string; icon: (p: { size?: number }) => React.ReactNode; exact?: boolean; badge?: 'imports' | 'posts' }
 
@@ -14,6 +14,7 @@ const ITEMS: Item[] = [
   { href: '/admin/community', label: 'ทีม & โปรไฟล์', icon: IconPeople, badge: 'posts' },
   { href: '/admin/users', label: 'ผู้ใช้', icon: IconUser },
   { href: '/admin/broadcasts', label: 'ประกาศข่าวสาร', icon: IconMegaphone },
+  { href: '/admin/releases', label: 'เปิด-ปิดฟีเจอร์', icon: IconCalendar },
 ]
 
 export default function AdminNav({ newPosts, pendingImports = 0, mobile }: { newPosts: number; pendingImports?: number; mobile?: boolean }) {

@@ -5,6 +5,7 @@ import { Analytics } from '@vercel/analytics/next'
 import NavProgress from '@/components/NavProgress'
 import { NavDepth } from '@/components/BackLink'
 import './globals.css'
+import './campaign.css'
 
 const kanit = Kanit({ subsets: ['thai', 'latin'], weight: ['400', '500', '600'], variable: '--font-kanit', display: 'swap' })
 const plex = IBM_Plex_Sans_Thai({ subsets: ['thai', 'latin'], weight: ['400', '500', '600', '700'], variable: '--font-plex', display: 'swap' })

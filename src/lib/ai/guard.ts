@@ -69,3 +69,8 @@ export function guardQuery(input: string): GuardResult {
 }
 
 export const GUARD_MESSAGES = MSG
+
+/** Abusive or harmful wording (same lists as the search box) — for short public texts like the 2027 goal. */
+export function isAbusive(text: string): boolean {
+  return ABUSIVE.some((re) => re.test(text)) || HARMFUL.some((re) => re.test(text))
+}

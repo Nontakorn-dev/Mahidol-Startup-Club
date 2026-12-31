@@ -1,0 +1,121 @@
+/* START SOMETHING. 2027 — campaign UI, release control (admin), MSC Weekly.
+   Same brand tokens as globals.css: #0035AD · #FFC726 · #F97316 · #10233F, Kanit + IBM Plex Sans Thai. */
+
+.tag-green { background: var(--ok-soft); color: var(--ok); }
+.tag-red { background: #fdecea; color: var(--danger); }
+
+/* ------------------------------------------------------------ admin: /admin/releases (one switch per feature) */
+.fsw-page { display: flex; flex-direction: column; gap: 20px; max-width: 760px; }
+.fsw-list { display: flex; flex-direction: column; gap: 12px; }
+.fsw { gap: 14px; scroll-margin-top: 90px; }
+.fsw .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.fsw .tx { min-width: 0; }
+.fsw h2 { margin: 0; font-size: 19px; }
+.fsw p { margin: 0; }
+.fsw .tx p { margin-top: 4px; font-size: 15px; line-height: 1.55; color: var(--muted); }
+.fsw .sw { flex: none; position: relative; width: 68px; height: 40px; border: 0; border-radius: 999px; background: #b9c2d3; cursor: pointer; transition: background 0.18s ease; }
+.fsw .sw i { position: absolute; left: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(16, 35, 63, 0.3); transition: transform 0.18s ease; }
+.fsw .sw[aria-checked='true'] { background: #16a34a; }
+.fsw .sw[aria-checked='true'] i { transform: translateX(28px); }
+.fsw .sw:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+.fsw .sw:disabled { opacity: 0.6; cursor: progress; }
+.fsw .foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 15px; }
+.fsw .st { flex: 1 1 300px; font-weight: 600; color: var(--muted); }
+.fsw .st.on { color: #15803d; }
+.fsw .st.waiting { color: #b45309; }
+.fsw .foot a { font-weight: 600; }
+.fsw .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 15px; }
+.fsw .ask p { flex: 1 1 240px; }
+.fsw .err { color: var(--danger); font-size: 14px; }
+.fsw-table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.fsw-table th, .fsw-table td { padding: 9px 0 9px 14px; border-bottom: 1px solid var(--border); text-align: right; }
+.fsw-table th { font-size: 13px; font-weight: 600; color: var(--muted); }
+.fsw-table td:first-child { padding-left: 0; text-align: left; }
+.fsw-table tr:last-child td { border-bottom: 0; }
+.fsw-log { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 14px; }
+
+/* ------------------------------------------------------------ share card dialog: 2027 goal */
+.scm-goal { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: var(--yellow-soft); border: 1px solid #ffe39a; }
+.scm-goal label { font-size: 13px; line-height: 1.5; }
+.scm-goal .input { flex: 1; min-width: 0; }
+.chip-btn {
+  border: 1px solid var(--border-3); background: #fff; color: var(--navy-2); border-radius: 999px; padding: 4px 10px;
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.chip-btn:hover { border-color: var(--brand); color: var(--brand); }
+.goal-2027 {
+  align-self: flex-start; display: inline-flex; align-items: baseline; gap: 8px; margin-top: 4px; padding: 6px 14px; border-radius: 12px;
+  background: var(--navy); color: #fff; font-size: 15px; font-weight: 500;
+}
+.goal-2027 .k { font-family: var(--font-head); font-size: 11px; letter-spacing: 0.08em; color: var(--yellow); }
+
+/* ------------------------------------------------------------ nav / home links */
+.nav-link.nav-accent { color: var(--orange); font-weight: 600; }
+.nav-link.nav-accent.active::after { background: var(--orange); }
+/* Home: the fortune sticks, one full line under งานแข่ง / หาทีม / เครือข่าย */
+.explore-block { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 600px; }
+.ft-strip {
+  position: relative; display: flex; align-items: center; gap: 18px; min-height: 84px; padding: 12px 16px 12px 116px; border-radius: 18px; overflow: hidden;
+  border: 1px solid #b9cbf6; background: linear-gradient(100deg, #cbd9ff 0%, #e6edff 36%, #fff 100%);
+  box-shadow: 0 10px 22px -14px rgba(0, 53, 173, 0.5);
+  color: var(--navy); text-decoration: none; text-align: left; transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.ft-strip:hover { color: var(--navy); transform: translateY(-2px); border-color: #8fabf0; box-shadow: 0 18px 30px -16px rgba(0, 53, 173, 0.55); }
+.ft-strip:active { transform: scale(0.985); }
+.ft-strip:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.ft-strip img { position: absolute; left: 32px; top: 9px; width: 58px; height: auto; transform-origin: 50% 60%; animation: ft-strip-shake 4.5s ease-in-out 1.2s infinite; }
+/* A short rattle, then a rest */
+@keyframes ft-strip-shake { 0%, 18%, 100% { transform: rotate(0); } 3%, 9%, 15% { transform: rotate(-7deg); } 6%, 12% { transform: rotate(7deg); } }
+@media (prefers-reduced-motion: reduce) { .ft-strip img { animation: none; } }
+.ft-strip .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ft-strip b { font-family: var(--font-head); font-weight: 600; font-size: 24px; line-height: 1.35; white-space: nowrap; }
+.ft-strip .d { font-size: 16px; line-height: 1.5; color: #4a5b78; white-space: nowrap; }
+.ft-strip .go { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 18px 0 22px; border-radius: 999px; background: linear-gradient(180deg, #ff8a34, #ee6206); color: #fff; box-shadow: 0 10px 18px -8px rgba(238, 98, 6, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+.ft-strip .go svg { transition: transform 0.18s ease; }
+.ft-strip:hover .go svg { transform: translateX(4px); }
+.ft-strip .go em { font-style: normal; font-weight: 600; font-size: 17px; white-space: nowrap; }
+@media (max-width: 680px) { .ft-strip .d { font-size: 15px; } }
+@media (max-width: 640px) {
+  .ft-strip { min-height: 66px; padding: 0 14px 0 80px; gap: 8px; border-radius: 16px; }
+  .ft-strip img { left: 18px; top: 8px; width: 42px; }
+  .ft-strip .tx { gap: 0; }
+  .ft-strip b { font-size: 17px; }
+  .ft-strip .d { font-size: min(13.5px, calc((100vw - 180px) / 13.4)); } /* always one line */
+  .ft-strip .who, .ft-strip .then, .ft-strip .go em { display: none; }
+  .ft-strip .go { justify-content: center; width: 36px; height: 36px; min-height: 0; padding: 0; }
+}
+@media (max-width: 345px) {
+  .ft-strip .how { display: none; }
+  .ft-strip .d { font-size: 13.5px; }
+}
+
+/* The invitation to play, once per visit */
+.ft-invite { width: min(400px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 26px; overflow: hidden auto; background: none; color: #fff; box-shadow: 0 40px 90px -20px rgba(4, 16, 54, 0.75); animation: ft-inv 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes ft-inv { from { transform: translateY(40px) scale(0.92); opacity: 0; } }
+.ft-invite::backdrop { background: rgba(6, 18, 54, 0.62); animation: ft-fade 0.25s ease both; }
+@keyframes ft-fade { from { opacity: 0; } }
+.ft-invite .in { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; padding: 22px 24px 14px; text-align: center; background: radial-gradient(75% 48% at 50% 34%, #4169d8 0%, #1a43ae 52%, #0a2a78 100%); }
+.ft-invite .x { position: absolute; z-index: 2; right: 10px; top: 10px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: rgba(6, 18, 54, 0.35); color: #fff; cursor: pointer; }
+.ft-invite .x:hover { background: rgba(6, 18, 54, 0.6); }
+.ft-invite .scene { position: relative; width: 100%; height: min(290px, 38dvh); display: flex; justify-content: center; }
+.ft-invite .scene img { height: 100%; width: auto; transform-origin: 48% 88%; animation: ft-inv-shake 2.6s ease-in-out infinite; filter: drop-shadow(0 20px 18px rgba(4, 16, 54, 0.45)); }
+@keyframes ft-inv-shake { 0%, 46%, 100% { transform: rotate(0); } 8%, 24%, 40% { transform: rotate(-6deg); } 16%, 32% { transform: rotate(6deg); } }
+.ft-invite .scene i { position: absolute; left: 50%; top: 58%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border: 3px solid rgba(255, 199, 38, 0.45); border-radius: 50%; animation: ft-inv-ring 2.6s ease-out infinite; }
+.ft-invite .scene i.late { animation-delay: -1.3s; }
+@keyframes ft-inv-ring { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+.ft-invite .scene b { position: absolute; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-family: var(--font-head); font-weight: 600; font-size: 21px; color: var(--yellow); background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.1) 65%); animation: ft-inv-float 2.4s ease-in-out infinite; }
+@keyframes ft-inv-float { 0%, 100% { transform: translateY(6px); } 50% { transform: translateY(-10px); } }
+.ft-invite h2 { margin: 14px 0 0; font-family: var(--font-head); font-weight: 600; font-size: clamp(22px, 7vw, 27px); line-height: 1.3; color: #fff; }
+.ft-invite h2 span { display: block; color: var(--yellow); }
+.ft-invite p { margin: 8px 0 18px; font-size: 16px; line-height: 1.55; color: rgba(255, 255, 255, 0.92); text-wrap: balance; }
+.ft-invite .go { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border-radius: 999px; background: linear-gradient(180deg, #ff8a34, #f26a0c); color: #fff; font-family: var(--font-head); font-weight: 600; font-size: 20px; text-decoration: none; box-shadow: 0 14px 30px -10px rgba(249, 115, 22, 0.8); }
+.ft-invite .go:hover { filter: brightness(1.05); color: #fff; }
+.ft-invite .later { min-height: 46px; margin-top: 4px; padding: 0 20px; border: 0; background: none; color: rgba(255, 255, 255, 0.9); font: inherit; font-size: 15px; cursor: pointer; }
+.ft-invite :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+@media (max-height: 520px) {
+  .ft-invite { width: min(620px, calc(100vw - 32px)); }
+  .ft-invite .in { display: grid; grid-template-columns: 190px 1fr; column-gap: 22px; text-align: left; justify-items: start; }
+  .ft-invite .scene { grid-row: 1 / 6; height: 240px; align-self: center; }
+  .ft-invite .later { justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) { .ft-invite, .ft-invite::backdrop, .ft-invite .scene * { animation: none; } }

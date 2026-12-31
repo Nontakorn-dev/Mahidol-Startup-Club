@@ -2,7 +2,7 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { adminClient } from '@/lib/supabase/admin'
 import { isClosed, msLeft } from '@/lib/format'
-import { HOME_FEATURED_LIMIT, type Category } from '@/lib/constants'
+import { HOME_STACK_LIMIT, type Category } from '@/lib/constants'
 import type { EventRow } from '@/lib/types'
 
 /** Club events pinned first, then open ones by nearest deadline, closed ones last. */
@@ -56,7 +56,7 @@ export async function homeFeaturedEvents(): Promise<{ events: EventRow[]; openCo
   const all = (await listPublishedEvents()).filter((e) => !isClosed(e))
   const featured = all.filter((e) => e.featured)
   const rest = all.filter((e) => !e.featured)
-  return { events: [...featured, ...rest].slice(0, HOME_FEATURED_LIMIT), openCount: all.length }
+  return { events: [...featured, ...rest].slice(0, HOME_STACK_LIMIT), openCount: all.length }
 }
 
 export async function openEventOptions() {

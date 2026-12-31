@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import CampaignBanner from '@/components/CampaignBanner'
 import Image from 'next/image'
 import type { Metadata } from 'next'
 import Crumbs from '@/components/Crumbs'
@@ -39,7 +40,8 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<'/op
 
   const all = await listPublishedEvents({ category: cat })
   // New desktop card / strip layout — admins only until `redesign` is launched.
-  const v2 = canSee('redesign', await getViewer())
+  const viewer = await getViewer()
+  const v2 = await canSee('redesign', viewer)
   const now = Date.now()
   let rows = all.filter((e) => (online ? e.format === 'online' || e.format === 'hybrid' : true))
   if (!showClosed) rows = rows.filter((e) => !isClosed(e, now))
@@ -88,6 +90,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<'/op
       </section>
       <div className="container" style={{ paddingTop: 28, paddingBottom: 96 }}>
         <div className="stack" style={{ gap: 22 }}>
+          <CampaignBanner viewer={viewer} variant="weekly" />
           {view === 'closing' && !within && closingSoon.length > 0 && (
             <section className="stack" style={{ gap: 10 }}>
               <div className="row" style={{ justifyContent: 'space-between' }}>

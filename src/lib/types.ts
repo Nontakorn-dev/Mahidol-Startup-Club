@@ -1,4 +1,5 @@
 import type { Category, Role, Stage, Track } from './constants'
+import type { Deadline } from './format'
 
 export type Profile = {
   id: string
@@ -16,6 +17,8 @@ export type Profile = {
   interests: string[]
   /** Field of a "Domain expert" (interests includes domain_expert). */
   domain_expertise: string | null
+  /** "My 2027 Goal" — one line on the public profile and the 2027 share card (migration 0030). */
+  goal_2027?: string | null
   links: { label: string; url: string }[]
   experiences: { title: string; subtitle?: string; description?: string }[]
   availability: string | null
@@ -98,6 +101,10 @@ export type TeamCard = {
   has_skills: Role[]
   roles_needed: Role[]
   member_initials: string[]
+  /** Last day the team takes applications (optional, migration 0032). */
+  closes_on: string | null
+  /** The competition's own deadline — the card falls back to it. */
+  event_deadline: Deadline
   author: PublicAuthor
   is_mine: boolean
   status: string
@@ -110,6 +117,7 @@ export type SeekerCard = {
   skills: string[]
   details: string | null
   event: { id: string; slug: string; title: string } | null
+  event_deadline: Deadline
   author: PublicAuthor
   is_mine: boolean
   status: string
@@ -128,6 +136,9 @@ export type CofounderCard = {
   commitment: string | null
   my_domain: string | null
   seeking_domain: string | null
+  closes_on: string | null
+  /** "เป้าหมายแรก" on the card (optional). */
+  first_goal: string | null
   skill_tags: string[]
   author: PublicAuthor
   is_mine: boolean

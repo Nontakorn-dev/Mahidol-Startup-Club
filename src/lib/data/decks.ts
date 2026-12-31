@@ -32,8 +32,35 @@ export async function getDeckBySlug(slug: string, includeDraft = false): Promise
   return (data as PitchDeck) || null
 }
 
-export function previewUrl(path: string): string {
-  return adminClient().storage.from(PREVIEW_BUCKET).getPublicUrl(path).data.publicUrl
+/**
+ * Preview images are in a private bucket (migration 0031): only pages that may show a deck hand out
+ * links to them — signed for an hour, reused for half of that so browsers and the image optimiser
+ * can cache them. Before the library is released, or after its emergency off, nobody gets new
+ * links, and links already handed out stop working within the hour.
+ */
+const SIGN_TTL_S = 60 * 60
+const REUSE_MS = 30 * 60_000
+const signed = new Map<string, { url: string; at: number }>()
+
+export async function previewUrls(paths: (string | null | undefined)[]): Promise<Map<string, string>> {
+  const now = Date.now()
+  const out = new Map<string, string>()
+  const missing: string[] = []
+  for (const p of new Set(paths.filter((x): x is string => Boolean(x)))) {
+    const hit = signed.get(p)
+    if (hit && now - hit.at < REUSE_MS) out.set(p, hit.url)
+    else missing.push(p)
+  }
+  if (missing.length) {
+    const { data } = await adminClient().storage.from(PREVIEW_BUCKET).createSignedUrls(missing, SIGN_TTL_S)
+    for (const r of data || []) {
+      if (!r.path || !r.signedUrl || r.error) continue
+      out.set(r.path, r.signedUrl)
+      signed.set(r.path, { url: r.signedUrl, at: now })
+    }
+    if (signed.size > 2_000) for (const [k, v] of signed) if (now - v.at >= REUSE_MS) signed.delete(k)
+  }
+  return out
 }
 
 export function fileSizeLabel(bytes: number): string {

@@ -3,21 +3,24 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import Avatar from './Avatar'
-import { DECKS_NAV, NAV } from './NavLinks'
-import { IconChevronDown, IconDashboard, IconLogout, IconUser } from './icons'
+import { NAV, type NavItem } from './NavLinks'
+import { IconChevronDown, IconDashboard, IconFile, IconLogout, IconSparkle, IconUser } from './icons'
 
 export default function UserMenu({
   name,
   avatarUrl,
   email,
   isAdmin,
-  showDecks = false,
+  extra = [],
+  upcoming = [],
 }: {
   name: string
   avatarUrl: string | null
   email: string | null
   isAdmin: boolean
-  showDecks?: boolean
+  extra?: NavItem[]
+  /** Admins: pages of features that are not public yet. */
+  upcoming?: { href: string; label: string }[]
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -47,7 +50,7 @@ export default function UserMenu({
             <div style={{ fontWeight: 600 }}>{name}</div>
             {email && <div className="muted" style={{ fontSize: 13 }}>{email}</div>}
           </div>
-          {(showDecks ? [...NAV, DECKS_NAV] : NAV).map((n) => (
+          {[...NAV, ...extra].map((n) => (
             <Link key={n.href} href={n.href} className="only-mobile" role="menuitem">
               {n.label}
             </Link>
@@ -60,6 +63,11 @@ export default function UserMenu({
               <IconDashboard size={18} /> ผู้ดูแลระบบ
             </Link>
           )}
+          {upcoming.map((u) => (
+            <Link key={u.href} href={u.href} role="menuitem">
+              {u.href === '/fortune' ? <IconSparkle size={18} /> : <IconFile size={18} />} {u.label}
+            </Link>
+          ))}
           <form action="/auth/signout" method="post">
             <button type="submit" role="menuitem" style={{ width: '100%' }}>
               <IconLogout size={18} /> ออกจากระบบ

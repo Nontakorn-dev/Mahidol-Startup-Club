@@ -123,6 +123,21 @@ export function deadlineLine(d: Deadline, openNote?: string | null): string {
   return `ปิดรับ ${thaiDeadline(d)} · ${timeLeftLabel(ms)}`
 }
 
+/**
+ * The closing tag of a share card. `live` counts down (IG Story: gone in 24 h); `dated` names the day,
+ * for images that stay up (feed posts, link previews). null = no closing date, or already past.
+ */
+export function closingTag(d: Deadline, now = Date.now()): { live: string; dated: string; hot: boolean } | null {
+  const c = closesAt(d)
+  if (!c || Number.isNaN(c.getTime()) || c.getTime() <= now) return null
+  const day = (ms: number) => Math.floor((ms + BKK_OFFSET_MS) / 86_400_000)
+  const left = day(c.getTime()) - day(now)
+  const { m, day: date } = parseDateOnly(closingDate(d)!)
+  const dated = `ปิดรับ ${date} ${TH_MONTHS[m - 1]}`
+  const live = left === 0 ? 'ปิดรับวันนี้' : left === 1 ? 'พรุ่งนี้ปิดรับ' : left <= 30 ? `อีก ${left} วันปิดรับ` : dated
+  return { live, dated, hot: left <= 7 }
+}
+
 /** "10:42" today, "เมื่อวาน", weekday this week, else "3 ต.ค." */
 export function chatTime(iso: string): string {
   const date = new Date(iso)

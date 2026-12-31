@@ -5,6 +5,7 @@ import ContactButton from './ContactButton'
 import { IconCalendar, IconHome, IconLock, IconPin, IconTrophy, IconVerified } from './icons'
 import { CATEGORIES, ROLES, STAGES, trackLabel, type Role } from '@/lib/constants'
 import DeadlineBadge from './DeadlineBadge'
+import ShareCardButton from './ShareCardButton'
 import { closesAt, eventBlurb, isClosed, thaiDeadline } from '@/lib/format'
 import type { CofounderCard, EventRow, SeekerCard, TeamCard } from '@/lib/types'
 
@@ -157,6 +158,19 @@ export function PostKind({ kind }: { kind: keyof typeof POST_KIND }) {
   return <span className={`post-kind ${kind}`}>{POST_KIND[kind]}</span>
 }
 
+/** Set when the viewer may use share cards (feature `cards`): adds "แชร์การ์ด" beside the main button. */
+export type ShareOpts = { siteUrl: string; y2027: boolean }
+
+function Cta({ share, kind, id, path, children }: { share?: ShareOpts | null; kind: 'team' | 'seeker' | 'cofounder'; id: string; path: string; children: React.ReactNode }) {
+  if (!share) return <div className="cta">{children}</div>
+  return (
+    <div className="cta with-share">
+      {children}
+      <ShareCardButton kind={kind} id={id} pageUrl={`${share.siteUrl}${path}`} label="แชร์การ์ด" icon="share" className="btn btn-pill btn-soft" y2027={share.y2027} />
+    </div>
+  )
+}
+
 function Who({ author, href }: { author: SeekerCard['author']; href: string | null }) {
   const inner = (
     <>
@@ -188,7 +202,7 @@ function Who({ author, href }: { author: SeekerCard['author']; href: string | nu
   )
 }
 
-export function SeekerCardView({ s, loggedIn, reason }: { s: SeekerCard; loggedIn: boolean; reason?: string }) {
+export function SeekerCardView({ s, loggedIn, reason, share }: { s: SeekerCard; loggedIn: boolean; reason?: string; share?: ShareOpts | null }) {
   return (
     <article className="person-card">
       <PostKind kind="seeker" />
@@ -211,10 +225,10 @@ export function SeekerCardView({ s, loggedIn, reason }: { s: SeekerCard; loggedI
       <Link href={`/teams/looking/${s.id}`} className="card-more">
         ดูรายละเอียด →
       </Link>
-      <div className="cta">
+      <Cta share={share} kind="seeker" id={s.id} path={`/teams/looking/${s.id}`}>
         {s.is_mine ? (
           <Link href={`/teams/looking/${s.id}/edit`} className="btn btn-outline btn-pill btn-block">
-            ประกาศของคุณ · แก้ไข
+            {share ? 'แก้ไขประกาศ' : 'ประกาศของคุณ · แก้ไข'}
           </Link>
         ) : (
           <ContactButton
@@ -228,12 +242,12 @@ export function SeekerCardView({ s, loggedIn, reason }: { s: SeekerCard; loggedI
             className="btn-block"
           />
         )}
-      </div>
+      </Cta>
     </article>
   )
 }
 
-export function CofounderCardView({ c, loggedIn, reason }: { c: CofounderCard; loggedIn: boolean; reason?: string }) {
+export function CofounderCardView({ c, loggedIn, reason, share }: { c: CofounderCard; loggedIn: boolean; reason?: string; share?: ShareOpts | null }) {
   const seekLabel = c.seeking.length ? c.seeking.map((t) => trackLabel(t, c.seeking_domain)).join(' / ') : 'Co-Founder'
   return (
     <article className="person-card">
@@ -272,10 +286,10 @@ export function CofounderCardView({ c, loggedIn, reason }: { c: CofounderCard; l
       <Link href={`/cofounder/${c.id}`} className="card-more">
         ดูรายละเอียด →
       </Link>
-      <div className="cta">
+      <Cta share={share} kind="cofounder" id={c.id} path={`/cofounder/${c.id}`}>
         {c.is_mine ? (
           <Link href="/cofounder/new" className="btn btn-outline btn-pill btn-block">
-            ประกาศของคุณ · แก้ไข
+            {share ? 'แก้ไขประกาศ' : 'ประกาศของคุณ · แก้ไข'}
           </Link>
         ) : (
           <ContactButton
@@ -289,12 +303,12 @@ export function CofounderCardView({ c, loggedIn, reason }: { c: CofounderCard; l
             className="btn-block"
           />
         )}
-      </div>
+      </Cta>
     </article>
   )
 }
 
-export function TeamCardView({ t, loggedIn, reason, showEvent = true }: { t: TeamCard; loggedIn: boolean; reason?: string; showEvent?: boolean }) {
+export function TeamCardView({ t, loggedIn, reason, share, showEvent = true }: { t: TeamCard; loggedIn: boolean; reason?: string; share?: ShareOpts | null; showEvent?: boolean }) {
   // Same layout as the seeker / co-founder cards: tag → who → highlighted box → short line → links → button.
   return (
     <article className="person-card">
@@ -344,15 +358,15 @@ export function TeamCardView({ t, loggedIn, reason, showEvent = true }: { t: Tea
       <Link href={`/teams/${t.id}`} className="card-more">
         ดูรายละเอียด →
       </Link>
-      <div className="cta">
+      <Cta share={share} kind="team" id={t.id} path={`/teams/${t.id}`}>
         {t.is_mine ? (
           <Link href={`/teams/${t.id}/edit`} className="btn btn-outline btn-pill btn-block">
-            ประกาศของคุณ · แก้ไข
+            {share ? 'แก้ไขประกาศ' : 'ประกาศของคุณ · แก้ไข'}
           </Link>
         ) : (
           <ContactButton targetType="team" targetId={t.id} kind="join" label="ขอเข้าร่วมทีม" targetName={`ทีม ${t.name}`} loggedIn={loggedIn} className="btn-block" />
         )}
-      </div>
+      </Cta>
     </article>
   )
 }

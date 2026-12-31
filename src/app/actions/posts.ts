@@ -7,6 +7,7 @@ import { actionViewer } from '@/lib/auth'
 import { adminClient } from '@/lib/supabase/admin'
 import { ROLE_KEYS, TRACK_KEYS } from '@/lib/constants'
 import { isSafePath } from '@/lib/safe-next'
+import { isClosed, todayBangkok } from '@/lib/format'
 import { DAY, HOUR, enforceLimits } from '@/lib/rate-limit'
 
 type State = { error?: string } | null
@@ -14,6 +15,12 @@ type State = { error?: string } | null
 const roleList = z.array(z.enum(ROLE_KEYS as [string, ...string[]])).max(7)
 const trackList = z.array(z.enum(TRACK_KEYS as [string, ...string[]])).max(5)
 const optUuid = z.union([z.uuid(), z.literal('')]).optional().transform((v) => v || null)
+/** Optional last day to apply: today (Bangkok) or later. */
+const optClosing = z
+  .union([z.iso.date('วันปิดรับไม่ถูกต้อง'), z.literal('')])
+  .optional()
+  .transform((v) => v || null)
+  .refine((v) => !isClosed(v), 'วันปิดรับต้องเป็นวันนี้หรือหลังจากนี้')
 const optText = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null)
 
 /** Posts taken down by an admin stay down: the owner may delete them, not edit or reopen them. */
@@ -32,6 +39,7 @@ const TeamSchema = z.object({
   target_size: z.coerce.number().int().min(2).max(30),
   has_skills: roleList,
   roles_needed: roleList.min(1, 'กรุณาเลือกตำแหน่งที่ต้องการอย่างน้อย 1 ตำแหน่ง'),
+  closes_on: optClosing,
 })
 
 export async function saveTeam(_prev: State, form: FormData): Promise<State> {
@@ -50,6 +58,7 @@ export async function saveTeam(_prev: State, form: FormData): Promise<State> {
       target_size: form.get('target_size'),
       has_skills: form.getAll('has_skills'),
       roles_needed: form.getAll('roles_needed'),
+      closes_on: form.get('closes_on') ?? '',
     })
     if (v.target_size <= v.members_count) throw new Error('จำนวนสมาชิกที่ต้องการต้องมากกว่าจำนวนสมาชิกปัจจุบัน')
     const eventId = v.event && z.uuid().safeParse(v.event).success ? v.event : null
@@ -64,6 +73,7 @@ export async function saveTeam(_prev: State, form: FormData): Promise<State> {
       target_size: v.target_size,
       has_skills: v.has_skills,
       roles_needed: v.roles_needed,
+      closes_on: v.closes_on,
       is_anonymous: form.get('anonymous') === 'on',
       status: draft ? 'draft' : 'open',
     }
@@ -79,7 +89,7 @@ export async function saveTeam(_prev: State, form: FormData): Promise<State> {
       const { data, error } = await db.from('team_posts').insert({ ...row, owner_id: viewer.userId }).select('id').single()
       if (error || !data) throw new Error('บันทึกไม่สำเร็จ')
       await db.from('team_members').insert({ team_id: data.id, user_id: viewer.userId })
-      dest = `/teams/${data.id}`
+      dest = `/teams/${data.id}?card=1` // opens the share card right away
     }
     if (draft) dest = '/me?saved=draft'
     revalidatePath('/teams')
@@ -102,6 +112,7 @@ const SeekerSchema = z.object({
 
 export async function saveSeeker(_prev: State, form: FormData): Promise<State> {
   let sid: string | null = null
+  let created = false
   try {
     const viewer = await actionViewer()
     const v = SeekerSchema.parse({
@@ -139,13 +150,14 @@ export async function saveSeeker(_prev: State, form: FormData): Promise<State> {
       await enforceLimits(`post:${viewer.userId}`, [[5, HOUR], [10, DAY]], 'สร้างประกาศถี่เกินไป — ลองใหม่พรุ่งนี้ หรือแก้ไขประกาศเดิมแทน')
       const { data } = await db.from('seeker_posts').insert({ ...row, owner_id: viewer.userId }).select('id').single()
       v.id = data?.id ?? null
+      created = Boolean(v.id)
     }
     revalidatePath('/teams')
     sid = v.id ?? null
   } catch (err) {
     return { error: errMsg(err) }
   }
-  redirect(sid ? `/teams/looking/${sid}` : '/teams?tab=team')
+  redirect(sid ? `/teams/looking/${sid}${created ? '?card=1' : ''}` : '/teams?tab=team')
 }
 
 // ------------------------------------------------------------------ co-founder profile (one per user)
@@ -163,10 +175,13 @@ const CofounderSchema = z.object({
   seeking_domain: optText(60),
   stage: z.enum(['idea', 'prototype', 'mvp', 'revenue']),
   commitment: optText(60),
+  first_goal: optText(60),
+  closes_on: optClosing,
 })
 
 export async function saveCofounder(_prev: State, form: FormData): Promise<State> {
   let cid: string | null = null
+  let created = false
   try {
     const viewer = await actionViewer()
     const draft = form.get('intent') === 'draft'
@@ -183,6 +198,8 @@ export async function saveCofounder(_prev: State, form: FormData): Promise<State
       contact: form.get('contact') ?? '',
       my_domain: form.get('my_domain') ?? '',
       seeking_domain: form.get('seeking_domain') ?? '',
+      first_goal: form.get('first_goal') ?? '',
+      closes_on: form.get('closes_on') ?? '',
     })
     if (v.my_skills.includes('domain_expert') && !v.my_domain) throw new Error('กรุณาระบุด้านที่คุณเชี่ยวชาญ')
     if (v.seeking.includes('domain_expert') && !v.seeking_domain) throw new Error('กรุณาระบุด้านของผู้เชี่ยวชาญที่ต้องการ')
@@ -199,11 +216,12 @@ export async function saveCofounder(_prev: State, form: FormData): Promise<State
     if (existing) await db.from('cofounder_posts').update(row).eq('id', existing.id)
     else cid = (await db.from('cofounder_posts').insert({ ...row, owner_id: viewer.userId }).select('id').single()).data?.id ?? null
     if (existing) cid = existing.id
+    else if (cid) created = true
     revalidatePath('/teams')
   } catch (err) {
     return { error: errMsg(err) }
   }
-  redirect(form.get('intent') === 'draft' ? '/me?saved=draft' : cid ? `/cofounder/${cid}` : '/teams?tab=cofounder')
+  redirect(form.get('intent') === 'draft' ? '/me?saved=draft' : cid ? `/cofounder/${cid}${created ? '?card=1' : ''}` : '/teams?tab=cofounder')
 }
 
 // ------------------------------------------------------------------ status changes from "ประกาศของฉัน"
@@ -220,7 +238,11 @@ export async function setPostStatus(form: FormData) {
   if (!data || data.owner_id !== viewer.userId) throw new Error('ไม่มีสิทธิ์')
   if (data.status === 'removed' && status !== 'delete') throw new Error(REMOVED_MSG)
   if (status === 'delete') await db.from(TABLES[type]).delete().eq('id', id)
-  else await db.from(TABLES[type]).update({ status }).eq('id', id)
+  else {
+    await db.from(TABLES[type]).update({ status }).eq('id', id)
+    // Reopening a post whose closing date has passed: drop the date, or it would stay closed.
+    if (status === 'open' && type !== 'seeker') await db.from(TABLES[type]).update({ closes_on: null }).eq('id', id).lt('closes_on', todayBangkok())
+  }
   revalidatePath('/me')
   revalidatePath('/teams')
   revalidatePath('/')

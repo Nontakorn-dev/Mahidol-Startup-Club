@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { IconCheck, IconCopy, IconDownload, IconShare } from '../icons'
 
 /** Download-all, share to IG (phones), and the ready-made caption for the weekly carousel. */
-export default function WeeklyActions({ days, total, caption, stamp }: { days: number; total: number; caption: string; stamp: string }) {
+export default function WeeklyActions({ query, total, caption, stamp }: { query: string; total: number; caption: string; stamp: string }) {
   const [copied, setCopied] = useState(false)
   const [files, setFiles] = useState<File[] | null>(null)
   const [canShare, setCanShare] = useState(false)
@@ -18,7 +18,7 @@ export default function WeeklyActions({ days, total, caption, stamp }: { days: n
     let cancelled = false
     Promise.all(
       Array.from({ length: total }, (_, n) =>
-        fetch(`/api/admin/weekly/slide?days=${days}&n=${n}&t=${stamp}`)
+        fetch(`/api/admin/weekly/slide?${query}&n=${n}&t=${stamp}`)
           .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
           .then((b) => new File([b], `${String(n + 1).padStart(2, '0')}.png`, { type: 'image/png' })),
       ),
@@ -28,7 +28,7 @@ export default function WeeklyActions({ days, total, caption, stamp }: { days: n
     return () => {
       cancelled = true
     }
-  }, [days, total, stamp])
+  }, [query, total, stamp])
 
   async function share() {
     if (!files) return
@@ -53,7 +53,7 @@ export default function WeeklyActions({ days, total, caption, stamp }: { days: n
   return (
     <section className="panel" style={{ gap: 16 }}>
       <div className="row wrap" style={{ gap: 10 }}>
-        <a href={`/api/admin/weekly/zip?days=${days}`} className="btn btn-primary" download>
+        <a href={`/api/admin/weekly/zip?${query}`} className="btn btn-primary" download>
           <IconDownload size={18} /> ดาวน์โหลดทั้งหมด ({total} รูป, .zip)
         </a>
         {canShare && (

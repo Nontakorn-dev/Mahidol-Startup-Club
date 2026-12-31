@@ -5,7 +5,7 @@ import { IconEdit, IconFile, IconPlus } from '@/components/icons'
 import { requireAdmin } from '@/lib/auth'
 import { adminClient } from '@/lib/supabase/admin'
 import { isLaunched } from '@/lib/features'
-import { previewUrl } from '@/lib/data/decks'
+import { previewUrls } from '@/lib/data/decks'
 import { adminTime, formatNumber } from '@/lib/format'
 import type { PitchDeck } from '@/lib/types'
 
@@ -21,7 +21,8 @@ export default async function AdminDecksPage() {
     db.from('deck_downloads').select('deck_id', { count: 'exact', head: true }).gt('first_at', since),
   ])
   const decks = (data || []) as PitchDeck[]
-  const live = isLaunched('decks')
+  const live = await isLaunched('decks')
+  const covers = await previewUrls(decks.map((d) => d.preview_paths[0]))
 
   return (
     <>
@@ -39,14 +40,14 @@ export default async function AdminDecksPage() {
 
       {!live && (
         <div className="alert alert-info">
-          ยังไม่เปิดให้ทุกคน — ตอนนี้เห็นเฉพาะแอดมิน (หน้า <Link href="/decks">/decks</Link>) · เปิดใช้จริงโดยเพิ่ม <code>decks</code> ใน <code>LAUNCHED_FEATURES</code> บน Vercel แล้ว deploy ใหม่
+          คลังเด็คปิดอยู่ ผู้ใช้ยังไม่เห็น เปิดได้ที่ <Link href="/admin/releases">เปิด-ปิดฟีเจอร์</Link>
         </div>
       )}
 
       {decks.length === 0 ? (
         <div className="empty">
           <h3>ยังไม่มีเด็ค</h3>
-          <p style={{ margin: 0 }}>อัปโหลด PDF แล้วระบบจะทำภาพตัวอย่าง 3 หน้าแรกให้อัตโนมัติ</p>
+          <p style={{ margin: 0 }}>อัปโหลด PDF แล้วระบบจะทำภาพตัวอย่าง 4 หน้าแรกให้อัตโนมัติ</p>
           <Link href="/admin/decks/new" className="btn btn-primary btn-pill">
             เพิ่มเด็คแรก
           </Link>
@@ -64,8 +65,8 @@ export default async function AdminDecksPage() {
             {decks.map((d) => (
               <div key={d.id} className="tr" style={{ gridTemplateColumns: '2.6fr 1fr 0.9fr 0.9fr 0.7fr' }}>
                 <span className="row" style={{ gap: 12, minWidth: 0 }}>
-                  {d.preview_paths[0] ? (
-                    <Image src={previewUrl(d.preview_paths[0])} alt="" width={96} height={54} style={{ flex: 'none', width: 96, height: 54, objectFit: 'cover', borderRadius: 8 }} />
+                  {d.preview_paths[0] && covers.has(d.preview_paths[0]) ? (
+                    <Image src={covers.get(d.preview_paths[0])!} alt="" width={96} height={54} style={{ flex: 'none', width: 96, height: 54, objectFit: 'cover', borderRadius: 8 }} />
                   ) : (
                     <span className="sq-btn" style={{ flex: 'none' }}>
                       <IconFile size={18} />

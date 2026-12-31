@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth'
-import { canSee } from '@/lib/features'
+import { canOpen } from '@/lib/features'
 import { adminClient } from '@/lib/supabase/admin'
 import { DECK_BUCKET, getDeckBySlug } from '@/lib/data/decks'
 import { env } from '@/lib/env'
@@ -13,7 +13,7 @@ import { env } from '@/lib/env'
 export async function GET(_req: Request, ctx: RouteContext<'/decks/[slug]/download'>) {
   const { slug } = await ctx.params
   const viewer = await getViewer()
-  if (!canSee('decks', viewer)) return NextResponse.json({ ok: false }, { status: 404 })
+  if (!(await canOpen('decks', viewer))) return NextResponse.json({ ok: false }, { status: 404 })
   const decoded = decodeURIComponent(slug)
   const back = `/decks/${encodeURIComponent(decoded)}`
   if (!viewer) return NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(`${back}?download=1`)}`, env.siteUrl), 303)

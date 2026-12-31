@@ -129,6 +129,7 @@ async function Results({ q, f, tab, scope }: { q: string; f: string | null; tab:
   const chips = intentChips(intent, q, results.focusEvent?.title)
   const base = `/search?q=${encodeURIComponent(q)}&f=${f ?? encodeIntent(intent)}${scope ? `&scope=${scope}` : ''}`
   const loggedIn = Boolean(viewer)
+  const v2 = await canSee('redesign', viewer)
 
   return (
     <div className="stack" style={{ gap: 24 }}>
@@ -204,9 +205,9 @@ async function Results({ q, f, tab, scope }: { q: string; f: string | null; tab:
 
       {active === 'events' &&
         (results.events.length ? (
-          <div className={`grid-events ${canSee('redesign', viewer) ? 'v2' : ''}`}>
+          <div className={`grid-events ${v2 ? 'v2' : ''}`}>
             {results.events.map((r) => (
-              <EventCard key={r.item.id} e={r.item} reason={r.reason} v2={canSee('redesign', viewer)} />
+              <EventCard key={r.item.id} e={r.item} reason={r.reason} v2={v2} />
             ))}
           </div>
         ) : (

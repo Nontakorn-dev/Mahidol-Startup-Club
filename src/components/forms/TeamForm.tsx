@@ -5,6 +5,7 @@ import ChipSelect from '../ChipSelect'
 import PrivacySection from './PrivacySection'
 import EventPicker from './EventPicker'
 import { ROLES, ROLE_KEYS } from '@/lib/constants'
+import { todayBangkok } from '@/lib/format'
 
 type Team = {
   id?: string
@@ -19,6 +20,7 @@ type Team = {
   roles_needed?: string[]
   is_anonymous?: boolean
   contact?: string | null
+  closes_on?: string | null
 }
 
 const roleOptions = ROLE_KEYS.map((k) => ({ value: k, label: ROLES[k] }))
@@ -105,6 +107,13 @@ export default function TeamForm({
               ตำแหน่งที่ต้องการ <span className="opt">(เลือกได้มากกว่า 1)</span>
             </span>
             <ChipSelect name="roles_needed" label="ตำแหน่งที่ต้องการ" options={roleOptions} defaultValue={team.roles_needed} />
+          </div>
+          <div className="field">
+            <label htmlFor="tc">
+              ปิดรับสมาชิกวันที่ <span className="opt">(ไม่บังคับ)</span>
+            </label>
+            <input id="tc" name="closes_on" type="date" className="input" min={todayBangkok()} defaultValue={team.closes_on ?? ''} suppressHydrationWarning />
+            <p className="help">การ์ดจะนับถอยหลังให้ และประกาศปิดเองเมื่อพ้นวันนี้ — เว้นว่างไว้ การ์ดจะใช้วันปิดรับของรายการแข่งขันแทน</p>
           </div>
         </section>
         <PrivacySection defaultAnonymous={Boolean(team.is_anonymous)} defaultContact={team.contact} lineLinked={lineLinked} />
