@@ -5,7 +5,7 @@ import { adminClient } from '@/lib/supabase/admin'
 import {
   ADMIN_SEES_EARLY,
   RELEASE_COLUMNS,
-  cachedReleases,
+  releasesFor,
   forgetCachedReleases,
   openTo,
   releaseNow,
@@ -16,17 +16,7 @@ import {
   type ReleaseState,
 } from '@/lib/release-logic'
 
-/**
- * Feature release control. Every new feature ships hidden — even when deployed — until an admin
- * switches it on in /admin/releases, and never before its earliest launch moment fixed in code
- * (EARLIEST_LAUNCH, Asia/Bangkok). Before that only admins can open it (canOpen); everyone else gets a
- * 404, no menu/button/banner/link, nothing in the sitemap, no social preview. Switching it off hides
- * it again within seconds (see getReleases).
- * Rules: src/lib/release-logic.ts · table: feature_releases (migration 0030).
- *
- * LAUNCHED_FEATURES (env, comma-separated) still forces a feature open — legacy only; it cannot open
- * a feature before its earliest launch moment, and switching the feature off overrides it too.
- */
+/** Public visibility follows release-logic.ts. Admins can preview hidden features. */
 export type Feature = FeatureKey
 
 export type FeatureInfo = {
@@ -86,13 +76,8 @@ function envForced(): Set<string> {
   )
 }
 
-/**
- * Release rows come from one memo per server process (cachedReleases in release-logic, shared with
- * the proxy and every route handler): read at most every RELEASE_TTL_MS and never served stale. The
- * admin actions clear it, so a change shows at once on the instance that made it and within
- * RELEASE_TTL_MS everywhere else — the same for a change made straight in the database. A failed
- * read keeps the last good rows for up to a minute, then hides every DB-managed feature.
- */
+// Share a fresh read within one React render, including when a calendar cache miss
+// and the manual switch both need the same rows.
 async function readReleases(): Promise<ReleaseRow[] | null> {
   const { data, error } = await adminClient()
     .from('feature_releases')
@@ -107,17 +92,10 @@ export function forgetReleases(): void {
   forgetCachedReleases()
 }
 
-/** Release rows for this request (null = could not read → every DB-managed feature stays hidden). */
-export const getReleases = cache(async (): Promise<ReleaseRow[] | null> => {
-  try {
-    return await cachedReleases(readReleases)
-  } catch {
-    return null
-  }
-})
+export const getReleases = cache(() => readReleases().catch(() => null))
 
 export async function featureState(f: Feature, now = releaseNow()): Promise<ReleaseState> {
-  const rows = await getReleases()
+  const rows = await releasesFor(f, getReleases)
   return releaseState(f, rows?.find((r) => r.key === f), envForced().has(f), now)
 }
 

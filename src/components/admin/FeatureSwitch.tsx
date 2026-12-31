@@ -7,7 +7,7 @@ import type { FeatureKey } from '@/lib/release-logic'
 export type SwitchState = 'on' | 'waiting' | 'off'
 
 /**
- * One feature with one switch. A change that everyone sees at once (opening now, closing something
+ * Fortune applies on tap. For other features, a change that everyone sees at once (opening now, closing something
  * open) is confirmed in place; the rest applies on the tap.
  */
 export default function FeatureSwitch({
@@ -29,6 +29,7 @@ export default function FeatureSwitch({
   const [asking, setAsking] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
+  const manual = featureKey === 'fortune'
   const on = state !== 'off'
 
   const apply = () => {
@@ -41,7 +42,7 @@ export default function FeatureSwitch({
   }
   const tap = () => {
     const everyoneSees = state === 'on' || (state === 'off' && !opensAt)
-    if (everyoneSees) setAsking((a) => !a)
+    if (!manual && everyoneSees) setAsking((a) => !a)
     else apply()
   }
 
@@ -61,15 +62,15 @@ export default function FeatureSwitch({
           {pending
             ? 'กำลังบันทึก…'
             : state === 'on'
-              ? 'เปิดอยู่ ทุกคนเห็นแล้ว'
+              ? manual ? 'เปิดอยู่ ทุกคนเล่นได้ทันทีโดยไม่ต้องเข้าสู่ระบบ' : 'เปิดอยู่ ทุกคนเห็นแล้ว'
               : state === 'waiting'
                 ? `ตั้งเปิดไว้แล้ว จะเปิดให้ทุกคนเองวันที่ ${opensAt}`
                 : opensAt
                   ? `ปิดอยู่ ผู้ใช้ไม่เห็น ถ้าเปิดสวิตช์ จะเริ่มให้ทุกคนเห็นวันที่ ${opensAt}`
-                  : 'ปิดอยู่ ผู้ใช้ไม่เห็น'}
+                  : manual ? 'ปิดอยู่ เฉพาะแอดมินดูตัวอย่างได้ เปิดสวิตช์แล้วทุกคนจะเห็นทันที' : 'ปิดอยู่ ผู้ใช้ไม่เห็น'}
         </p>
         <Link href={href} target="_blank">
-          ดูหน้านี้
+          {manual && !on ? 'ดูตัวอย่าง' : 'ดูหน้านี้'}
         </Link>
       </div>
       {asking && (

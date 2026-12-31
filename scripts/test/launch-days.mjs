@@ -3,7 +3,7 @@
 // member and an admin viewing as the public, that exactly the chapters that are out can be seen —
 // pages, APIs, menus, the campaign banner and hub copy, the hub's meta description, the sitemap — and
 // that nothing names or links a later chapter. Also: an approval dated before the lock and the
-// LAUNCHED_FEATURES env cannot open anything early; the 2027 card template ends on 1 Feb.
+// LAUNCHED_FEATURES env cannot open calendar features early; the 2027 card template ends on 1 Feb.
 //
 // LOCAL ONLY — it rewrites feature_releases and starts/stops the server itself. Needs a production
 // build made with the local env (`npm run build`), seeded test users and their cookies:
@@ -26,6 +26,7 @@ const ROLES = { guest: '', user: cookieOf('user') }
 const db = createClient(SB, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } })
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
 
+// Fortune retains a legacy date in the fixture to verify the switch ignores it.
 const DAY = { campaign: '2027-01-01', cards: '2026-12-29', fortune: '2027-01-02', decks: '2027-01-05', weekly: '2027-01-11' }
 const FEATURES = Object.keys(DAY)
 
@@ -143,7 +144,7 @@ async function scenario({ name, now, env = '', rows = 'default', killed = [], li
           for (const needle of NEEDLES[f]) check(`${t} ${path} does not name ${f} (“${needle}”)`, typeof needle === 'string' ? !r.body.includes(needle) : !needle.test(r.body))
         }
       }
-      // APIs follow the same calendar.
+      // APIs follow the same release rules.
       const draw = await get('/api/fortune/draw', role, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answers: [0, 0, 0, 0, 0, 0, 0, 0, 0] }) })
       check(`${t} fortune draw API`, live.includes('fortune') ? draw.status === 200 : draw.status === 404, `status ${draw.status}`)
       const fc = await get('/api/fortune/card/builder?format=og', role)
@@ -182,16 +183,16 @@ async function scenario({ name, now, env = '', rows = 'default', killed = [], li
 }
 
 const SCENARIOS = [
-  { name: '31 Dec 23:59 — everything approved', now: '2026-12-31T23:59:30+07:00', live: [] },
-  { name: '1 Jan 00:00 — New Year, New Team', now: '2027-01-01T00:00:30+07:00', live: ['campaign', 'cards'] },
-  { name: '2 Jan 00:00 — Founder Fortune', now: '2027-01-02T00:00:30+07:00', live: ['campaign', 'cards', 'fortune'] },
+  { name: '31 Dec 23:59 — everything approved', now: '2026-12-31T23:59:30+07:00', live: ['cards', 'fortune'] },
+  { name: '1 Jan 00:00 — New Year, New Team', now: '2027-01-01T00:00:30+07:00', live: ['campaign', 'cards', 'fortune'] },
+  { name: '2 Jan 00:00 — legacy date cannot reopen Fortune', now: '2027-01-02T00:00:30+07:00', killed: ['fortune'], live: ['campaign', 'cards'] },
   { name: '5 Jan 00:00 — Behind the Pitch', now: '2027-01-05T00:00:30+07:00', live: ['campaign', 'cards', 'fortune', 'decks'] },
   { name: '11 Jan 00:00 — MSC Weekly', now: '2027-01-11T00:00:30+07:00', live: FEATURES },
   { name: '11 Jan — fortune killed', now: '2027-01-11T12:00:00+07:00', killed: ['fortune'], live: ['campaign', 'cards', 'decks', 'weekly'] },
   { name: '1 Feb — 2027 template over', now: '2027-02-01T00:00:30+07:00', live: FEATURES },
   // Mistakes that must not open anything early:
-  { name: '1 Jan 09:00 — approved for 1 Dec + LAUNCHED_FEATURES=all', now: '2027-01-01T09:00:00+07:00', rows: '2026-12-01T00:00:00+07:00', env: FEATURES.join(','), live: ['campaign', 'cards'] },
-  { name: 'today (real clock) — approved for 1 Dec + LAUNCHED_FEATURES=all', now: '', rows: '2026-12-01T00:00:00+07:00', env: FEATURES.join(','), live: [] },
+  { name: '1 Jan 09:00 — approved for 1 Dec + LAUNCHED_FEATURES=all', now: '2027-01-01T09:00:00+07:00', rows: '2026-12-01T00:00:00+07:00', env: FEATURES.join(','), live: ['campaign', 'cards', 'fortune'] },
+  { name: '28 Dec — approved for 1 Dec + LAUNCHED_FEATURES=all', now: '2026-12-28T12:00:00+07:00', rows: '2026-12-01T00:00:00+07:00', env: FEATURES.join(','), live: ['fortune'] },
 ]
 
 const only = process.env.ONLY ? new RegExp(process.env.ONLY) : null

@@ -1,12 +1,8 @@
 // Pure release rules (no I/O) — shared by src/lib/features.ts, src/proxy.ts and the unit tests in scripts/test.
 //
-// A feature is open to the public only when ALL of these hold:
-//   • its earliest launch moment (EARLIEST_LAUNCH, fixed in code, Asia/Bangkok) has passed — nothing
-//     opens a campaign feature before its day: not an approval, not "open now", not the env override
-//   • an admin approved it (approved = true) and its launch time has passed, or it is listed in the
-//     LAUNCHED_FEATURES env var (legacy override — still subject to the earliest launch moment)
-//   • it is not switched off with the kill switch (killed = true) — the kill switch beats everything
-// No row, no approval, a read error → hidden. Admins may open hidden features' pages.
+// Fortune follows the admin switch alone, including rows with a legacy launch date.
+// Other features follow the calendar and approval or the legacy env override.
+// A kill always wins. Admins may still preview hidden pages.
 
 export type FeatureKey = 'campaign' | 'cards' | 'fortune' | 'decks' | 'weekly' | 'redesign'
 
@@ -32,9 +28,12 @@ export const EARLIEST_LAUNCH: Partial<Record<FeatureKey, string>> = {
   campaign: '2027-01-01T00:00:00+07:00',
   // Opened ahead of the 1 Jan campaign post (site owner's decision, 29 Dec 2026).
   cards: '2026-12-29T00:00:00+07:00',
-  fortune: '2027-01-02T00:00:00+07:00',
   decks: '2027-01-05T00:00:00+07:00',
   weekly: '2027-01-11T00:00:00+07:00',
+}
+
+export function isManualRelease(key: string): boolean {
+  return key === 'fortune'
 }
 
 /** Earliest public moment of a feature in ms (null = no floor). */
@@ -70,6 +69,7 @@ export function releaseNow(env: Record<string, string | undefined> = process.env
 
 export function releaseState(key: string, row: ReleaseRow | undefined | null, envForced: boolean, now: number): ReleaseState {
   if (row?.killed) return 'killed'
+  if (isManualRelease(key)) return row?.approved ? 'live' : 'hidden'
   const floor = earliestLaunch(key) ?? -Infinity
   if (envForced) return now >= floor ? 'live' : 'scheduled'
   if (!row || !row.approved || !row.launch_at) return 'hidden'
@@ -80,6 +80,7 @@ export function releaseState(key: string, row: ReleaseRow | undefined | null, en
 
 /** When an approved feature actually opens: its launch time, or the earliest launch moment if later. */
 export function effectiveLaunch(key: string, launchAt: string | null | undefined): number | null {
+  if (isManualRelease(key)) return null
   const at = launchAt ? Date.parse(launchAt) : NaN
   if (Number.isNaN(at)) return null
   return Math.max(at, earliestLaunch(key) ?? -Infinity)
@@ -107,14 +108,14 @@ export function openTo(state: ReleaseState, role: 'guest' | 'user' | 'admin'): b
 }
 
 /**
- * What the on/off switch in /admin/releases writes. On: a launch time still ahead is kept (it opens by
+ * What the on/off switch in /admin/releases writes. On: only calendar features keep a future date (it opens by
  * itself then), otherwise it opens now — in both cases never before EARLIEST_LAUNCH, which
  * releaseState enforces. Off beats everything, the env override too.
  */
-export function switchPatch(on: boolean, launchAt: string | null | undefined, now: number): { launch_at?: string; approved: boolean; killed: boolean } {
+export function switchPatch(key: FeatureKey, on: boolean, launchAt: string | null | undefined, now: number): { launch_at?: string; approved: boolean; killed: boolean } {
   if (!on) return { approved: false, killed: true }
-  const at = launchAt ? Date.parse(launchAt) : NaN
-  return { launch_at: at > now ? new Date(at).toISOString() : new Date(now).toISOString(), approved: true, killed: false }
+  const at = isManualRelease(key) || !launchAt ? now : Date.parse(launchAt)
+  return { launch_at: new Date(at > now ? at : now).toISOString(), approved: true, killed: false }
 }
 
 /** "2027-01-01T00:00" (datetime-local in Asia/Bangkok) → ISO with +07:00, or null when invalid. */
@@ -205,6 +206,15 @@ export async function cachedReleases(read: () => Promise<ReleaseRow[] | null>, c
   }
   const rows = await s.inflight
   return rows ?? lastGood()
+}
+
+/** A manual switch must never reuse a previous request's state, even during a DB outage. */
+export async function releasesFor(key: FeatureKey, read: () => Promise<ReleaseRow[] | null>): Promise<ReleaseRow[] | null> {
+  try {
+    return isManualRelease(key) ? await read() : await cachedReleases(read)
+  } catch {
+    return null
+  }
 }
 
 /** Throw the memo away (after an admin change): the next caller anywhere in this process reads again. */

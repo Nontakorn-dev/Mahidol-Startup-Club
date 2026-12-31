@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {
   releaseState, visibleTo, gatedFeature, openTo, switchPatch, ADMIN_SEES_EARLY, bangkokLocalToIso, isoToBangkokLocal,
   EARLIEST_LAUNCH, beforeEarliest, effectiveLaunch, releaseNow,
-  cachedReleases, forgetCachedReleases, releaseStore, RELEASE_TTL_MS,
+  cachedReleases, releasesFor, forgetCachedReleases, releaseStore, RELEASE_TTL_MS,
   type FeatureKey, type ReleaseRow,
 } from '../../src/lib/release-logic.ts'
 import { addDays, currentWeek, mondayOf, parseSpan, parseWeek, upcomingMonday, weekOf, weeklyIssue, countFrom, todayBangkok } from '../../src/lib/weeks.ts'
@@ -14,12 +14,12 @@ import { FORTUNES, fortuneOf, parseDraw, thaiNumber, partnerHref, fortuneArt } f
 import { CHANCES, QUIZ, WISH, drawPartner, partnerWeights, profileOf, validAnswers } from '../../src/lib/fortune-quiz.ts'
 
 const ALL: FeatureKey[] = ['campaign', 'cards', 'fortune', 'decks', 'weekly', 'redesign']
-const LAUNCH = '2027-01-02T00:00:00+07:00'
-const before = Date.parse('2027-01-01T23:59:59+07:00')
-const after = Date.parse('2027-01-02T00:00:00+07:00')
-const row = (o: Partial<ReleaseRow> = {}): ReleaseRow => ({ key: 'fortune', launch_at: LAUNCH, approved: false, killed: false, ...o })
+const LAUNCH = '2027-01-05T00:00:00+07:00'
+const before = Date.parse('2027-01-04T23:59:59+07:00')
+const after = Date.parse('2027-01-05T00:00:00+07:00')
+const row = (o: Partial<ReleaseRow> = {}): ReleaseRow => ({ key: 'decks', launch_at: LAUNCH, approved: false, killed: false, ...o })
 
-const F = 'fortune'
+const F = 'decks'
 
 test('defaults are hidden: no row, unapproved, no launch time, bad time', () => {
   assert.equal(releaseState(F, undefined, false, after), 'hidden')
@@ -48,8 +48,8 @@ test('LAUNCHED_FEATURES env forces live only from the earliest launch moment, un
   assert.equal(releaseState('redesign', undefined, true, Date.parse('2026-12-16T12:00:00+07:00')), 'live')
 })
 
-test('nothing opens a campaign feature before its day — not an earlier approved time, not the env', () => {
-  // 1 Jan 2027, 09:00: Founder Fortune approved for 31 Dec (set before the floor existed / by DB edit)
+test('nothing opens a calendar feature before its day — not an earlier approved time, not the env', () => {
+  // 1 Jan 2027, 09:00: Pitch Deck approved for 31 Dec (set before the floor existed / by DB edit)
   const jan1 = Date.parse('2027-01-01T09:00:00+07:00')
   const early = row({ approved: true, launch_at: '2026-12-31T00:00:00+07:00' })
   assert.equal(releaseState(F, early, false, jan1), 'scheduled')
@@ -57,7 +57,7 @@ test('nothing opens a campaign feature before its day — not an earlier approve
   assert.equal(releaseState(F, early, false, after), 'live')
   assert.equal(effectiveLaunch(F, early.launch_at), after)
   // every chapter, one millisecond before / at its day
-  const days: Record<string, string> = { campaign: '2027-01-01', cards: '2026-12-29', fortune: '2027-01-02', decks: '2027-01-05', weekly: '2027-01-11' }
+  const days: Record<string, string> = { campaign: '2027-01-01', cards: '2026-12-29', decks: '2027-01-05', weekly: '2027-01-11' }
   for (const [k, d] of Object.entries(days)) {
     const at = Date.parse(`${d}T00:00:00+07:00`)
     assert.equal(EARLIEST_LAUNCH[k as FeatureKey], `${d}T00:00:00+07:00`)
@@ -97,22 +97,62 @@ test('shared pages: admins see what users see, plus fortune in its place', () =>
   assert.deepEqual([...ADMIN_SEES_EARLY], ['fortune'])
 })
 
+test('fortune follows the switch even for an existing approval with a future date', () => {
+  const now = Date.parse('2026-12-31T19:00:00+07:00')
+  const legacy = row({ key: 'fortune', launch_at: '2027-01-02T00:00:00+07:00', approved: true })
+  assert.equal(beforeEarliest('fortune', now), false)
+  assert.equal(effectiveLaunch('fortune', legacy.launch_at), null)
+  assert.equal(releaseState('fortune', legacy, false, now), 'live')
+  assert.equal(releaseState('fortune', { ...legacy, launch_at: null }, false, now), 'live')
+  assert.equal(releaseState('fortune', null, true, now), 'hidden')
+  assert.equal(releaseState('fortune', { ...legacy, approved: false }, true, after), 'hidden')
+  const off = { ...legacy, ...switchPatch('fortune', false, legacy.launch_at, now) }
+  const on = { ...off, ...switchPatch('fortune', true, off.launch_at, now) }
+  assert.equal(on.launch_at, new Date(now).toISOString())
+  for (const when of [now, after]) {
+    const hidden = releaseState('fortune', off, true, when)
+    const live = releaseState('fortune', on, false, when)
+    assert.equal(hidden, 'killed')
+    assert.equal(live, 'live')
+    for (const role of ['guest', 'user', 'admin'] as const) {
+      assert.equal(visibleTo(live, role, true), true)
+      assert.equal(openTo(live, role), true)
+      assert.equal(visibleTo(hidden, role, true), role === 'admin')
+      assert.equal(openTo(hidden, role), role === 'admin')
+    }
+  }
+})
+
+test('fortune bypasses the calendar memo for both transitions and fails closed', async () => {
+  forgetCachedReleases()
+  const on = row({ key: 'fortune', approved: true })
+  const off = { ...on, approved: false, killed: true }
+  await cachedReleases(async () => [on])
+  assert.deepEqual(await releasesFor('fortune', async () => [off]), [off])
+  assert.equal(await releasesFor('fortune', async () => null), null)
+  assert.equal(await releasesFor('fortune', async () => { throw Error('offline') }), null)
+  forgetCachedReleases()
+  await cachedReleases(async () => [off])
+  assert.deepEqual(await releasesFor('fortune', async () => [on]), [on])
+  forgetCachedReleases()
+})
+
 test('the admin switch: on opens now or on the day set, never before the first day; off always hides', () => {
   const now = Date.parse('2026-12-29T19:00:00+07:00')
   const row = (key: string, p: ReturnType<typeof switchPatch>, launch_at: string | null) => ({ key, launch_at, ...p })
   // before its day: waits, then opens by itself
-  const early = row('fortune', switchPatch(true, null, now), null)
-  assert.equal(releaseState('fortune', early, false, now), 'scheduled')
-  assert.equal(releaseState('fortune', early, false, Date.parse('2027-01-02T00:00:00+07:00')), 'live')
+  const early = row('decks', switchPatch('decks', true, null, now), null)
+  assert.equal(releaseState('decks', early, false, now), 'scheduled')
+  assert.equal(releaseState('decks', early, false, after), 'live')
   // a later day that was set is kept; a past one (or none) means now
   const later = '2027-02-01T00:00:00.000Z'
-  assert.equal(switchPatch(true, later, now).launch_at, later)
-  assert.equal(switchPatch(true, '2026-01-01T00:00:00Z', now).launch_at, new Date(now).toISOString())
-  assert.equal(releaseState('cards', row('cards', switchPatch(true, null, now), null), false, now), 'live')
+  assert.equal(switchPatch('cards', true, later, now).launch_at, later)
+  assert.equal(switchPatch('cards', true, '2026-01-01T00:00:00Z', now).launch_at, new Date(now).toISOString())
+  assert.equal(releaseState('cards', row('cards', switchPatch('cards', true, null, now), null), false, now), 'live')
   // off: hidden even when the env override says open, and it can be switched on again
-  const off = row('cards', switchPatch(false, null, now), '2026-12-28T00:00:00Z')
+  const off = row('cards', switchPatch('cards', false, null, now), '2026-12-28T00:00:00Z')
   assert.equal(releaseState('cards', off, true, now), 'killed')
-  assert.equal(releaseState('cards', { ...off, ...switchPatch(true, off.launch_at, now) }, false, now), 'live')
+  assert.equal(releaseState('cards', { ...off, ...switchPatch('cards', true, off.launch_at, now) }, false, now), 'live')
 })
 
 test('Bangkok datetime-local ⇄ ISO', () => {

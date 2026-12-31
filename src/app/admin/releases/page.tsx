@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import FeatureSwitch, { type SwitchState } from '@/components/admin/FeatureSwitch'
 import { requireAdmin } from '@/lib/auth'
 import { adminClient } from '@/lib/supabase/admin'
-import { FEATURES, featureState, getReleases } from '@/lib/features'
-import { effectiveLaunch, releaseNow, switchPatch } from '@/lib/release-logic'
+import { FEATURES, envLaunched, getReleases } from '@/lib/features'
+import { effectiveLaunch, releaseNow, releaseState, switchPatch } from '@/lib/release-logic'
 import { adminTime, formatNumber, todayBangkok } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'เปิด-ปิดฟีเจอร์' }
@@ -51,16 +51,16 @@ export default async function AdminReleasesPage() {
   ])
   const now = releaseNow()
   const today = todayBangkok()
-  const items = await Promise.all(
-    FEATURES.filter((f) => !f.parked).map(async (f) => {
-      const live = await featureState(f.key, now)
-      const state: SwitchState = live === 'live' ? 'on' : live === 'scheduled' ? 'waiting' : 'off'
-      const launchAt = rows?.find((r) => r.key === f.key)?.launch_at
-      // Off: the moment it would open if it were switched on now.
-      const at = effectiveLaunch(f.key, state === 'off' ? switchPatch(true, launchAt, now).launch_at : launchAt)
-      return { f, state, opensAt: at !== null && at > now ? thaiDateTime(at) : null }
-    }),
-  )
+  const forced = envLaunched()
+  const items = FEATURES.filter((f) => !f.parked).map((f) => {
+    const row = rows?.find((r) => r.key === f.key)
+    const live = releaseState(f.key, row, forced.has(f.key), now)
+    const state: SwitchState = live === 'live' ? 'on' : live === 'scheduled' ? 'waiting' : 'off'
+    const launchAt = row?.launch_at
+    // Off: the moment it would open if it were switched on now.
+    const at = effectiveLaunch(f.key, state === 'off' ? switchPatch(f.key, true, launchAt, now).launch_at : launchAt)
+    return { f, state, opensAt: at !== null && at > now ? thaiDateTime(at) : null }
+  })
   const sum = (re: RegExp, day?: string) => metrics.reduce((n, m) => (re.test(m.metric) && (!day || m.day === day) ? n + m.count : n), 0)
 
   return (

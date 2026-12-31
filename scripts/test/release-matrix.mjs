@@ -59,7 +59,9 @@ async function setAll(state) {
     killed: { approved: true, killed: true, launch_at: past },
   }[state]
   for (const key of FEATURES) {
-    const { error } = await db.from('feature_releases').update(row).eq('key', key)
+    // Fortune has no scheduled state. Keep it off while the calendar features wait.
+    const patch = key === 'fortune' && state === 'scheduled' ? { ...row, approved: false } : row
+    const { error } = await db.from('feature_releases').update(patch).eq('key', key)
     if (error) throw error
   }
   // Release rows are read again at most every 3 s and never served stale — even for a change made

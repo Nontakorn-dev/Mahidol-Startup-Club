@@ -11,11 +11,12 @@ export async function setFeature(key: Feature, on: boolean): Promise<{ error?: s
   try {
     const admin = await actionAdmin()
     if (!FEATURE_KEYS.includes(key)) return { error: 'ไม่รู้จักฟีเจอร์นี้' }
+    if (typeof on !== 'boolean') return { error: 'สถานะสวิตช์ไม่ถูกต้อง' }
     const db = adminClient()
     const { data: before, error: readError } = await db.from('feature_releases').select('launch_at').eq('key', key).maybeSingle()
     if (readError) return { error: 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง' }
     const at = new Date().toISOString()
-    const patch = switchPatch(Boolean(on), before?.launch_at, releaseNow())
+    const patch = switchPatch(key, on, before?.launch_at, releaseNow())
     const { error } = await db.from('feature_releases').upsert(
       {
         key,
