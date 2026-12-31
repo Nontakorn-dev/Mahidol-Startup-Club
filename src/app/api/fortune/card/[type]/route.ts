@@ -13,7 +13,7 @@ export const runtime = 'nodejs'
  * switch takes hold within seconds. A picture never changes: the last ones drawn stay in memory (the
  * combinations run into the hundreds), and browsers revalidate (ETag → 304).
  */
-const RENDER_VERSION = 'fortune-v10'
+const RENDER_VERSION = 'fortune-v11'
 const KEEP = 60
 const drawn = new Map<string, Promise<Buffer>>()
 

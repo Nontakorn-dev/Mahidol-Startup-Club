@@ -90,7 +90,7 @@ export async function fortuneHtml(key: FortuneKey, format: FortuneFormat, draw: 
       (second ? img(vector(fortuneArt(second.key, 176, 0)), 836, 500, 88, 88) : '') +
       line(f.name, x - 10, tails ? 682 : 688, inner + 20, fit(f.name, inner + 16, tails ? 122 : 133, 90), NAVY, 'Black', true) +
       line(th, x, 796, inner, fit(th, inner, 56, 36), NAVY, 'Black', true) +
-      descriptionLines(f.tagline, x, 953, inner, 42, true) +
+      descriptionLines(f.tagline, x, 953, inner, key === 'visionary' ? 38 : 42, true) +
       rule(x, 1080, inner) +
       img(vector(fortuneArt(partner.key, 360, 0)), x, 1122, 180, 180) +
       line('คู่หูเสริมดวง', 368, 1140, 550, 36, NAVY, 'Plex') +
